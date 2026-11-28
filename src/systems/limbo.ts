@@ -17,7 +17,7 @@ class LimboController {
     session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
     session.setPlayerInLimbo(session.localPlayerId, true)
     audio.playCue('limbo_warp')
-    void movePlayerTo({ newRelativePosition: SceneLayout.limboPosition, cameraTarget: SceneLayout.limboCameraTarget, duration: 1 })
+    void movePlayerTo({ newRelativePosition: SceneLayout.limboTowerPosition, cameraTarget: SceneLayout.bossPosition, duration: 1 })
     events.playerDown.emit({ playerId: session.localPlayerId })
   }
 
@@ -31,9 +31,10 @@ class LimboController {
     session.localPlayerHealth = session.localPlayerMaxHealth
     session.setPlayerInLimbo(session.localPlayerId, false)
     audio.playCue('respawn')
-    void movePlayerTo({ newRelativePosition: SceneLayout.spawnPosition, cameraTarget: SceneLayout.limboCameraTarget, duration: 1 })
+    void movePlayerTo({ newRelativePosition: SceneLayout.spawnPosition, cameraTarget: SceneLayout.bossPosition, duration: 1 })
     events.playerRevived.emit({ playerId: session.localPlayerId })
   }
 }
 
 export const limbo = new LimboController()
+

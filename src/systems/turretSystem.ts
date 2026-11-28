@@ -37,7 +37,7 @@ class TurretSystem {
     const turret = turretManager.active
     if (turret.overheated || now < this.nextFireAt) return
 
-    const cooldown = turret.def.kind === 'yellow' ? 0.18 : turret.def.kind === 'violet' ? 2.0 : 0.55
+    const cooldown = turret.def.kind === 'kinetic' ? 0.18 : turret.def.kind === 'railgun' ? 2.0 : 0.55
     this.nextFireAt = now + cooldown * 1000
     turretManager.addHeat(dt * 60)
 
@@ -49,23 +49,23 @@ class TurretSystem {
     const angleDeg = (Math.atan2(target.x - origin.x, target.z - origin.z) * 180) / Math.PI
     const shieldUp = bossSphere.isShieldUp(angleDeg)
 
-    if (turret.def.kind === 'cyan') {
+    if (turret.def.kind === 'emp') {
       if (shieldUp) bossSphere.breakShield()
       return
     }
 
     if (shieldUp) return
 
-    if (turret.def.kind === 'green') {
+    if (turret.def.kind === 'flak') {
       bossSphere.droneCount = Math.max(0, bossSphere.droneCount - 3)
       return
     }
 
     let damage = 0
     switch (turret.def.kind) {
-      case 'orange': damage = 90; break
-      case 'yellow': damage = 32; break
-      case 'violet': damage = 120 * tuning.railCritMultiplier; break
+      case 'plasma': damage = 90; break
+      case 'kinetic': damage = 32; break
+      case 'railgun': damage = 120 * tuning.railCritMultiplier; break
       default: damage = 45; break
     }
 
@@ -75,4 +75,5 @@ class TurretSystem {
 }
 
 export const turretSystem = new TurretSystem()
+
 

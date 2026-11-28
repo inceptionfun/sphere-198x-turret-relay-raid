@@ -16,12 +16,12 @@ class BossSphere {
 
   init(): void {
     this.entity = engine.addEntity()
-    Transform.create(this.entity, { position: SceneLayout.bossPosition, scale: Vector3.create(5, 5, 5) })
+    Transform.create(this.entity, { position: SceneLayout.bossPosition, scale: Vector3.create(6, 6, 6) })
     MeshRenderer.setSphere(this.entity)
     Material.setPbrMaterial(this.entity, { albedoColor: Color4.fromHexString('#3a2f4a'), emissiveColor: { r: 0.6, g: 0.1, b: 0.7 }, emissiveIntensity: 1.5, metallic: 0.8, roughness: 0.25 })
 
     this.shieldArcEntity = engine.addEntity()
-    Transform.create(this.shieldArcEntity, { position: SceneLayout.bossPosition, scale: Vector3.create(6.5, 0.4, 2.6) })
+    Transform.create(this.shieldArcEntity, { position: SceneLayout.bossPosition, scale: Vector3.create(7.4, 0.4, 3.0) })
     MeshRenderer.setBox(this.shieldArcEntity)
     Material.setPbrMaterial(this.shieldArcEntity, { albedoColor: Color4.create(0.2, 0.8, 1, 0.55), emissiveColor: { r: 0.2, g: 0.8, b: 1 }, emissiveIntensity: 2, metallic: 0.2, roughness: 0.2 })
   }
@@ -82,3 +82,4 @@ class BossSphere {
 }
 
 export const bossSphere = new BossSphere()
+

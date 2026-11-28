@@ -16,8 +16,8 @@
     {
       "name": "spawn_south",
       "default": true,
-      "position": { "x": 8, "y": 2, "z": 8 },
-      "cameraTarget": { "x": 8, "y": 6.5, "z": 20 }
+      "position": { "x": 8, "y": 2.2, "z": 9.2 },
+      "cameraTarget": { "x": 8, "y": 5.8, "z": 16 }
     }
   ],
   "requiredPermissions": ["ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE"],

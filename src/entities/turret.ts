@@ -1,5 +1,5 @@
 ﻿import { engine, Entity, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
-import { Color4, Vector3 } from '@dcl/sdk/math'
+import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { TurretDefs, TurretKind, tuning } from '../config'
 
 export interface TurretState {
@@ -17,7 +17,7 @@ class TurretManager {
   init(): void {
     TurretDefs.forEach((def) => {
       const entity = engine.addEntity()
-      Transform.create(entity, { position: def.position, scale: Vector3.create(1.2, 1.0, 1.2) })
+      Transform.create(entity, { position: def.position, rotation: Quaternion.fromEulerDegrees(0, def.rotationDeg, 0), scale: Vector3.create(1.2, 1.0, 1.2) })
       MeshRenderer.setBox(entity)
       const color = Color4.fromHexString(def.color)
       Material.setPbrMaterial(entity, { albedoColor: color, emissiveColor: { r: color.r, g: color.g, b: color.b }, emissiveIntensity: 1.2, metallic: 0.6, roughness: 0.35 })
@@ -62,3 +62,4 @@ class TurretManager {
 }
 
 export const turretManager = new TurretManager()
+
