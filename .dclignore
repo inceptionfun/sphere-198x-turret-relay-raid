@@ -1,0 +1,11 @@
+﻿.*
+bin/*.map
+package-lock.json
+node_modules
+*.ts
+*.tsx
+.vscode
+Dockerfile
+dist
+README.md
+src

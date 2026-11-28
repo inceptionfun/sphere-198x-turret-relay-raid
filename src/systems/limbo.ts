@@ -1,0 +1,39 @@
+﻿import { movePlayerTo } from '~system/RestrictedActions'
+import { SceneLayout, tuning } from '../config'
+import { audio } from '../core/audio'
+import { events } from '../core/events'
+import { session } from '../state/session'
+
+class LimboController {
+  applyDamage(damage: number): void {
+    if (session.localPlayerDown) return
+    session.localPlayerHealth = Math.max(0, session.localPlayerHealth - damage)
+    if (session.localPlayerHealth <= 0) this.sendToLimbo()
+  }
+
+  sendToLimbo(): void {
+    if (session.localPlayerDown) return
+    session.localPlayerDown = true
+    session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
+    session.setPlayerInLimbo(session.localPlayerId, true)
+    audio.playCue('limbo_warp')
+    void movePlayerTo({ newRelativePosition: SceneLayout.limboPosition, cameraTarget: SceneLayout.limboCameraTarget, duration: 1 })
+    events.playerDown.emit({ playerId: session.localPlayerId })
+  }
+
+  update(dt: number): void {
+    if (!session.localPlayerDown) return
+    if (Date.now() >= session.localPlayerLimboUntil) this.revive()
+  }
+
+  private revive(): void {
+    session.localPlayerDown = false
+    session.localPlayerHealth = session.localPlayerMaxHealth
+    session.setPlayerInLimbo(session.localPlayerId, false)
+    audio.playCue('respawn')
+    void movePlayerTo({ newRelativePosition: SceneLayout.spawnPosition, cameraTarget: SceneLayout.limboCameraTarget, duration: 1 })
+    events.playerRevived.emit({ playerId: session.localPlayerId })
+  }
+}
+
+export const limbo = new LimboController()

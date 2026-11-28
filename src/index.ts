@@ -1,0 +1,38 @@
+﻿import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
+import { arena } from './entities/arena'
+import { bossSphere } from './entities/bossSphere'
+import { turretManager } from './entities/turret'
+import { bossAI } from './systems/bossAI'
+import { gameLoop } from './systems/gameLoop'
+import { limbo } from './systems/limbo'
+import { turretSystem } from './systems/turretSystem'
+import { hudState, setupUi } from './ui/hud'
+
+let debugToggleAt = 0
+
+export function main(): void {
+  arena.init()
+  bossSphere.init()
+  turretManager.init()
+  bossAI.init()
+  setupUi()
+  gameLoop.start()
+
+  engine.addSystem((dt: number) => {
+    handleDebugToggle()
+    gameLoop.update(dt)
+    turretSystem.update(dt)
+    bossAI.update(dt)
+    bossSphere.update(dt)
+    turretManager.update(dt)
+    limbo.update(dt)
+  }, 1, 'sphere-198x-systems')
+}
+
+function handleDebugToggle(): void {
+  const now = Date.now()
+  if (inputSystem.getInputCommand(InputAction.IA_ACTION_4, PointerEventType.PET_DOWN) !== null && now >= debugToggleAt) {
+    debugToggleAt = now + 300
+    hudState.debugOpen = !hudState.debugOpen
+  }
+}
