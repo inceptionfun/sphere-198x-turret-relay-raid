@@ -1,6 +1,6 @@
 ﻿import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
-import { arena } from './entities/arena'
 import { bossSphere } from './entities/bossSphere'
+import { buildOrbitalArena } from './entities/orbitalArena'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
 import { gameLoop } from './systems/gameLoop'
@@ -11,9 +11,9 @@ import { hudState, setupUi } from './ui/hud'
 let debugToggleAt = 0
 
 export function main(): void {
-  arena.init()
-  bossSphere.init()
-  turretManager.init()
+  const arenaRefs = buildOrbitalArena()
+  bossSphere.initFromArena(arenaRefs)
+  turretManager.initFromArena(arenaRefs)
   bossAI.init()
   setupUi()
   gameLoop.start()
@@ -36,3 +36,4 @@ function handleDebugToggle(): void {
     hudState.debugOpen = !hudState.debugOpen
   }
 }
+

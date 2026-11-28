@@ -14,14 +14,16 @@ class TurretManager {
   turrets: TurretState[] = []
   activeIndex: number = 0
 
-  init(): void {
-    TurretDefs.forEach((def) => {
-      const entity = engine.addEntity()
-      Transform.create(entity, { position: def.position, rotation: Quaternion.fromEulerDegrees(0, def.rotationDeg, 0), scale: Vector3.create(1.2, 1.0, 1.2) })
-      MeshRenderer.setBox(entity)
-      const color = Color4.fromHexString(def.color)
-      Material.setPbrMaterial(entity, { albedoColor: color, emissiveColor: { r: color.r, g: color.g, b: color.b }, emissiveIntensity: 1.2, metallic: 0.6, roughness: 0.35 })
-      this.turrets.push({ def, entity, heat: 0, overheated: false, overheatUntil: 0 })
+  initFromArena(refs: import('../entities/orbitalArena').ArenaRefs): void {
+    this.turrets = refs.turrets.map((node, index) => {
+      const def = TurretDefs[index]
+      return {
+        def,
+        entity: node.root,
+        heat: 0,
+        overheated: false,
+        overheatUntil: 0
+      }
     })
   }
 
@@ -62,4 +64,5 @@ class TurretManager {
 }
 
 export const turretManager = new TurretManager()
+
 
