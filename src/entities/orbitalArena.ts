@@ -20,18 +20,8 @@ import {
 const MODEL_RING = 'assets/models/orbital_ring_deck.glb'
 const MODEL_BOSS = 'assets/models/boss_sphere_core.glb'
 const MODEL_SHIELD = 'assets/models/boss_shield_arc.glb'
-// Turnaround reference pack contains 3 distinct turret variants.
-// Cycle them across the 8 relay slots.
-const MODEL_TURRETS = [
-  'assets/models/turret_ref_left.glb',
-  'assets/models/turret_ref_center.glb',
-  'assets/models/turret_ref_right.glb',
-  'assets/models/turret_ref_left.glb',
-  'assets/models/turret_ref_center.glb',
-  'assets/models/turret_ref_right.glb',
-  'assets/models/turret_ref_left.glb',
-  'assets/models/turret_ref_center.glb'
-]
+// Single normalized Blender-processed turret used for every relay slot.
+const MODEL_TURRET = 'assets/models/turret_ref_left.glb'
 
 export interface TurretNode {
   index: number
@@ -108,6 +98,19 @@ export function buildOrbitalArena(): ArenaRefs {
     MeshCollider.setBox(outerRail, ColliderLayer.CL_PHYSICS)
   }
 
+  // Invisible skybox boundary walls: keep players inside the 2x2 scene.
+  const boundaryWalls = [
+    { pos: Vector3.create(16, 4, 0.2), scale: Vector3.create(32, 8, 0.4) },
+    { pos: Vector3.create(16, 4, 31.8), scale: Vector3.create(32, 8, 0.4) },
+    { pos: Vector3.create(0.2, 4, 16), scale: Vector3.create(0.4, 8, 32) },
+    { pos: Vector3.create(31.8, 4, 16), scale: Vector3.create(0.4, 8, 32) }
+  ]
+  for (const wall of boundaryWalls) {
+    const entity = engine.addEntity()
+    Transform.create(entity, { position: wall.pos, scale: wall.scale })
+    MeshCollider.setBox(entity, ColliderLayer.CL_PHYSICS)
+  }
+
   // 2. Boss Sphere GLB (radius 2.8m at origin of the GLB) + sphere collider
   const bossRoot = engine.addEntity()
   Transform.create(bossRoot, {
@@ -145,7 +148,7 @@ export function buildOrbitalArena(): ArenaRefs {
 
     const body = engine.addEntity()
     Transform.create(body, { parent: root })
-    GltfContainer.create(body, { src: MODEL_TURRETS[i] })
+    GltfContainer.create(body, { src: MODEL_TURRET })
     MeshCollider.setBox(body)
 
     turrets.push({ index: i, type: def.kind, root, body, basePos: def.position })
