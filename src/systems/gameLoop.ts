@@ -1,8 +1,12 @@
+import { movePlayerTo } from '~system/RestrictedActions'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
+import { coopBossBalancer } from '../coopBossBalancer'
 import { events } from '../core/events'
 import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
+import { turretManager } from '../entities/turret'
+import { bossAI } from './bossAI'
 import { session } from '../state/session'
 
 class GameLoop {
@@ -32,13 +36,24 @@ class GameLoop {
 
   restart(): void {
     bossSphere.reset()
+    turretManager.reset()
+    bossAI.reset()
+    coopBossBalancer.resetForNewMatch()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
     session.localPlayerHealth = session.localPlayerMaxHealth
     session.localPlayerDown = false
+    session.localPlayerLimboUntil = 0
+    session.lastPlayerDamageAt = 0
+    session.setPlayerInLimbo(session.localPlayerId, false)
     session.hudWarning = ''
     audio.playCue('turret_hum_loop')
+    void movePlayerTo({
+      newRelativePosition: SceneLayout.spawnPosition,
+      cameraTarget: SceneLayout.bossPosition,
+      duration: 1
+    })
   }
 
   private begin(): void {

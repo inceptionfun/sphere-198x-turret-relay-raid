@@ -10,6 +10,7 @@ class LimboController {
   applyDamage(damage: number): void {
     if (session.localPlayerDown) return
     session.localPlayerHealth = Math.max(0, session.localPlayerHealth - damage)
+    session.lastPlayerDamageAt = Date.now()
     if (session.localPlayerHealth <= 0) this.sendToLimbo()
   }
 

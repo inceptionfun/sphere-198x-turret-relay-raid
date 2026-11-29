@@ -1,4 +1,4 @@
-﻿import { getPlayer, onEnterScene, onLeaveScene } from '@dcl/sdk/players'
+import { getPlayer, onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { defaultTuning, getDamageScale } from '../config'
 
 export type GamePhase = 'idle' | 'running' | 'victory' | 'defeat'
@@ -12,6 +12,7 @@ class SessionManager {
   localPlayerMaxHealth: number = 100
   localPlayerDown: boolean = false
   localPlayerLimboUntil: number = 0
+  lastPlayerDamageAt: number = 0
   hudWarning: string = ''
   warningUntil: number = 0
 

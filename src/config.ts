@@ -44,6 +44,7 @@ export interface TuningConfig {
   timerSpeed: number
   bossHp: number
   turretHeatRatePerSec: number
+  turretCoolRatePerSec: number
   turretOverheatVentSeconds: number
   turretDamageScaleJip: number
   shieldArcDegrees: number
@@ -65,6 +66,7 @@ export const defaultTuning: TuningConfig = {
   timerSpeed: 1,
   bossHp: 6000,
   turretHeatRatePerSec: 100 / 4.5,
+  turretCoolRatePerSec: 18,
   turretOverheatVentSeconds: 6,
   turretDamageScaleJip: 0.6,
   shieldArcDegrees: 120,

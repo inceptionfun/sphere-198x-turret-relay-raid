@@ -51,7 +51,7 @@ class TurretSystem {
     if (session.phase !== 'running') return
 
     this.handleInteraction()
-    this.handleFiring(dt)
+    this.handleFiring()
   }
 
   private handleInteraction(): void {
@@ -68,7 +68,7 @@ class TurretSystem {
     }
   }
 
-  private handleFiring(dt: number): void {
+  private handleFiring(): void {
     const now = Date.now()
     const turret = turretManager.active
     if (turret.overheated || now < this.nextFireAt) return
@@ -78,7 +78,7 @@ class TurretSystem {
 
     const cooldown = this.cooldownFor(turret.def.kind)
     this.nextFireAt = now + cooldown * 1000
-    turretManager.addHeat(dt)
+    turretManager.addHeat(cooldown)
     this.fireActiveTurret()
   }
 
@@ -95,26 +95,26 @@ class TurretSystem {
     spawnProjectile(origin, target, Color4.fromHexString(turret.def.color), 220)
     audio.playCue('turret_fire', origin)
 
-    const angleDeg = (Math.atan2(target.x - origin.x, target.z - origin.z) * 180) / Math.PI
+    const angleDeg = (Math.atan2(origin.x - target.x, origin.z - target.z) * 180) / Math.PI
     const shieldUp = bossSphere.isShieldUp(angleDeg)
 
-    if (turret.def.kind === 'emp') {
-      if (shieldUp) {
-        bossSphere.breakShield()
-        audio.playCue('shield_break', origin)
+      if (turret.def.kind === 'emp') {
+        if (shieldUp) {
+          bossSphere.breakShield()
+          audio.playCue('shield_break', origin)
+        }
+        return
       }
-      return
-    }
 
-    if (shieldUp) {
-      audio.playCue('shield_hit', origin)
-      return
-    }
+      if (turret.def.kind === 'flak') {
+        bossSphere.droneCount = Math.max(0, bossSphere.droneCount - 3)
+        return
+      }
 
-    if (turret.def.kind === 'flak') {
-      bossSphere.droneCount = Math.max(0, bossSphere.droneCount - 3)
-      return
-    }
+      if (shieldUp) {
+        audio.playCue('shield_hit', origin)
+        return
+      }
 
     let damage = 0
     switch (turret.def.kind) {

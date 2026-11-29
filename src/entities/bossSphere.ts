@@ -60,9 +60,6 @@ class BossSphere {
     const finalDamage = this.coreExposed ? damage * 1.5 : damage
     this.hp = Math.max(0, this.hp - finalDamage)
     events.bossHit.emit({ damage: finalDamage, hp: this.hp, maxHp: this.maxHp, phase: this.phase })
-    if (this.hp <= 0) {
-      events.bossDefeated.emit({ timeLeft: 0 })
-    }
   }
 
   reset(): void {

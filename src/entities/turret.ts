@@ -12,6 +12,7 @@ export interface TurretState {
   heat: number
   overheated: boolean
   overheatUntil: number
+  lastFiredAt: number
 }
 
 class TurretManager {
@@ -27,7 +28,8 @@ class TurretManager {
         bodyEntity: node.body,
         heat: 0,
         overheated: false,
-        overheatUntil: 0
+        overheatUntil: 0,
+        lastFiredAt: 0
       }
     })
     this.activeIndex = 0
@@ -67,20 +69,33 @@ class TurretManager {
     return best
   }
 
+  reset(): void {
+    for (const t of this.turrets) {
+      t.heat = 0
+      t.overheated = false
+      t.overheatUntil = 0
+      t.lastFiredAt = 0
+    }
+  }
+
   update(dt: number): void {
     const now = Date.now()
     for (const t of this.turrets) {
       if (t.overheated && now >= t.overheatUntil) {
         t.overheated = false
         t.heat = 0
+        t.lastFiredAt = now
+      } else if (!t.overheated && now - t.lastFiredAt > 400) {
+        t.heat = Math.max(0, t.heat - tuning.turretCoolRatePerSec * dt)
       }
     }
   }
 
-  addHeat(dt: number): void {
+  addHeat(seconds: number): void {
     const t = this.active
     if (t.overheated) return
-    t.heat = Math.min(100, t.heat + tuning.turretHeatRatePerSec * dt)
+    t.lastFiredAt = Date.now()
+    t.heat = Math.min(100, t.heat + tuning.turretHeatRatePerSec * seconds)
     if (t.heat >= 100) {
       t.overheated = true
       t.overheatUntil = Date.now() + tuning.turretOverheatVentSeconds * 1000

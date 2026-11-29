@@ -49,6 +49,19 @@ class BossAI {
     })
   }
 
+  reset(): void {
+    this.nextMortarAt = 0
+    this.nextDroneWaveAt = 0
+    this.nextLaserAt = 0
+    this.laserStartedAt = 0
+    this.laserActiveUntil = 0
+    this.nextLaserDamageAt = 0
+    const warnTransform = Transform.getMutable(this.warningEntity)
+    warnTransform.scale = Vector3.Zero()
+    const laserTransform = Transform.getMutable(this.laserEntity)
+    laserTransform.scale = Vector3.Zero()
+  }
+
   update(dt: number): void {
     if (session.phase !== 'running') return
 

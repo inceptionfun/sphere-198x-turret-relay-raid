@@ -24,6 +24,8 @@ function uiComponent() {
   const hpPercent = bossSphere.maxHp > 0 ? Math.max(0, (bossSphere.hp / bossSphere.maxHp) * 100) : 100
   const heatPercent = turretManager.getActiveHeatPercent()
   const turret = turretManager.active
+  const playerHpPercent = Math.max(0, (session.localPlayerHealth / session.localPlayerMaxHealth) * 100)
+  const damageFlash = Date.now() - session.lastPlayerDamageAt < 200
   const elapsed = session.sessionStartedAt > 0 ? (Date.now() - session.sessionStartedAt) / 1000 : 999
 
   return [
@@ -33,6 +35,10 @@ function uiComponent() {
     >
       <Label value="SPHERE-198X: TURRET RELAY RAID" fontSize={14} color={Color4.White()} />
       <Label value={timerText} fontSize={30} color={Color4.Yellow()} />
+      <Label value={`PLAYER HP ${Math.round(playerHpPercent)}%`} fontSize={10} color={playerHpPercent < 30 ? Color4.Red() : Color4.create(0, 1, 1, 1)} />
+      <UiEntity uiTransform={{ width: 300, height: 6, margin: { top: 4 } }} uiBackground={{ color: Color4.create(0.15, 0.15, 0.15, 1) }}>
+        <UiEntity uiTransform={{ width: `${playerHpPercent}%`, height: '100%' }} uiBackground={{ color: playerHpPercent < 30 ? Color4.Red() : Color4.Green() }} />
+      </UiEntity>
       <UiEntity uiTransform={{ width: 300, height: 10, margin: { top: 4 } }} uiBackground={{ color: Color4.create(0.15, 0.15, 0.15, 1) }}>
         <UiEntity uiTransform={{ width: `${hpPercent}%`, height: '100%' }} uiBackground={{ color: Color4.Red() }} />
       </UiEntity>
@@ -49,6 +55,14 @@ function uiComponent() {
         <Label value="CLICK OR PRESS E ON A TURRET TO FIRE" fontSize={11} color={Color4.White()} />
       ) : null}
     </UiEntity>,
+
+    damageFlash ? (
+      <UiEntity
+        key="damageFlash"
+        uiTransform={{ positionType: 'absolute', position: { top: 0, bottom: 0, left: 0, right: 0 } }}
+        uiBackground={{ color: Color4.create(1, 0, 0, 0.18) }}
+      />
+    ) : null,
 
     session.phase === 'victory' ? (
       <UiEntity
