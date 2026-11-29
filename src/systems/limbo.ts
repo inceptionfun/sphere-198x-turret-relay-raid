@@ -1,6 +1,7 @@
 import { movePlayerTo } from '~system/RestrictedActions'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
+import { coopBossBalancer } from '../coopBossBalancer'
 import { events } from '../core/events'
 import { session } from '../state/session'
 

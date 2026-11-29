@@ -10,6 +10,7 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning, TurretKind } from '../config'
 import { audio } from '../audioManager'
 import { spawnProjectile } from '../core/vfx'
+import { coopBossBalancer } from '../coopBossBalancer'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
@@ -131,7 +132,7 @@ class TurretSystem {
         break
     }
 
-    damage *= session.damageScale
+    damage *= coopBossBalancer.getDamageMultiplier()
     bossSphere.takeDamage(damage)
     audio.playCue('hull_hit', origin)
   }
