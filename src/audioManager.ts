@@ -29,7 +29,7 @@ const CUE_DURATIONS: Record<string, number> = {
 export class AudioManager {
   private lastPlayedAt = new Map<string, number>()
 
-  playCue(name: string, position?: Vector3, volume = 0.8): void {
+  playCue(name: string, position?: Vector3, volume = 1.6): void {
     console.log(`[audio] ${name}`)
     const clip = CUE_PATHS[name] ?? `assets/audio/${name}.mp3`
     const duration = CUE_DURATIONS[name] ?? 1.0
@@ -51,11 +51,11 @@ export class AudioManager {
     const last = this.lastPlayedAt.get(name) ?? 0
     if (cooldown > 0 && now - last < cooldown * 1000) return
     this.lastPlayedAt.set(name, now)
-    this.playCue(name, opts?.position, opts?.volume ?? 0.8)
+    this.playCue(name, opts?.position, opts?.volume ?? 1.6)
   }
 
   playTurretShot(type: string, position?: Vector3): void {
-    this.play('turret_fire', { position, volume: 0.7, cooldown: 0.05 })
+    this.play('turret_fire', { position, volume: 1.4, cooldown: 0.05 })
   }
 }
 
