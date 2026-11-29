@@ -87,11 +87,11 @@ def export_glb(name, objs):
 
 reset()
 
-gunmetal = make_textured_material('Gunmetal', TEX + '/deckSteel.png', (0.08, 0.10, 0.13), metallic=0.8, rough=0.35)
+gunmetal = make_textured_material('Gunmetal', TEX + '/deckAtlas.png', (0.08, 0.10, 0.13), metallic=0.8, rough=0.35)
 dark_metal = make_material('DarkMetal', (0.04, 0.05, 0.06), metallic=0.7, rough=0.5)
 ink = make_material('InkBlack', (0.0, 0.0, 0.0), emit=(0.0, 0.0, 0.0), metallic=0.0, rough=0.5)
 green_emit = make_material('RadarGreen', (0.0, 1.0, 0.25), emit=(0.0, 1.0, 0.25), metallic=0.0, rough=0.2)
-steel = make_textured_material('Steel', TEX + '/deckSteel.png', (0.2, 0.22, 0.26), metallic=0.85, rough=0.3)
+steel = make_textured_material('Steel', TEX + '/deckAtlas.png', (0.2, 0.22, 0.26), metallic=0.85, rough=0.3)
 
 # 1. Ring deck via boolean difference of two cylinders
 bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=7.8, depth=0.25, location=(0, 0, -0.125))
