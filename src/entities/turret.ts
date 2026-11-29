@@ -1,10 +1,13 @@
-﻿import { engine, Entity, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
-import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { TurretDefs, TurretKind, tuning } from '../config'
+import { Entity } from '@dcl/sdk/ecs'
+import { Color4, Vector3 } from '@dcl/sdk/math'
+import { TurretDefs, tuning } from '../config'
+import { spawnBurst } from '../core/vfx'
+import { ArenaRefs } from './orbitalArena'
 
 export interface TurretState {
-  def: typeof TurretDefs[0]
+  def: typeof TurretDefs[number]
   entity: Entity
+  bodyEntity: Entity
   heat: number
   overheated: boolean
   overheatUntil: number
@@ -12,30 +15,53 @@ export interface TurretState {
 
 class TurretManager {
   turrets: TurretState[] = []
-  activeIndex: number = 0
+  activeIndex = 0
 
-  initFromArena(refs: import('../entities/orbitalArena').ArenaRefs): void {
+  initFromArena(refs: ArenaRefs): void {
     this.turrets = refs.turrets.map((node, index) => {
       const def = TurretDefs[index]
       return {
         def,
         entity: node.root,
+        bodyEntity: node.body,
         heat: 0,
         overheated: false,
         overheatUntil: 0
       }
     })
+    this.activeIndex = 0
   }
 
-  get active(): TurretState { return this.turrets[this.activeIndex] }
-  getActiveHeatPercent(): number { return Math.min(100, (this.active.heat / 100) * 100) }
+  get active(): TurretState {
+    return this.turrets[this.activeIndex]
+  }
+
+  getActiveHeatPercent(): number {
+    if (this.turrets.length === 0) return 0
+    return Math.min(100, this.active.heat)
+  }
 
   findNearest(position: Vector3): number {
     let best = 0
     let bestDist = Infinity
     for (let i = 0; i < this.turrets.length; i++) {
       const d = Vector3.distanceSquared(position, this.turrets[i].def.position)
-      if (d < bestDist) { bestDist = d; best = i }
+      if (d < bestDist) {
+        bestDist = d
+        best = i
+      }
+    }
+    return best
+  }
+
+  getMostActiveIndex(): number {
+    let best = this.activeIndex
+    let bestHeat = this.turrets.length > 0 ? this.turrets[best].heat : -1
+    for (let i = 0; i < this.turrets.length; i++) {
+      if (this.turrets[i].heat > bestHeat) {
+        bestHeat = this.turrets[i].heat
+        best = i
+      }
     }
     return best
   }
@@ -47,8 +73,6 @@ class TurretManager {
         t.overheated = false
         t.heat = 0
       }
-      const col = Color4.fromHexString(t.overheated ? '#ff2200' : t.def.color)
-      Material.setPbrMaterial(t.entity, { albedoColor: col, emissiveColor: { r: col.r, g: col.g, b: col.b }, emissiveIntensity: t.overheated ? 0.4 : 1.2, metallic: 0.6, roughness: 0.35 })
     }
   }
 
@@ -59,10 +83,9 @@ class TurretManager {
     if (t.heat >= 100) {
       t.overheated = true
       t.overheatUntil = Date.now() + tuning.turretOverheatVentSeconds * 1000
+      spawnBurst(t.def.position, Color4.create(1, 0.5, 0.1, 1), 14, 1.2)
     }
   }
 }
 
 export const turretManager = new TurretManager()
-
-

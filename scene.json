@@ -4,7 +4,7 @@
   "display": {
     "title": "SPHERE-198X: TURRET RELAY RAID",
     "description": "GAME OVER 2026 - 5-minute orbital turret relay raid against the Core Leviathan.",
-    "navmapThumbnail": "images/scene-thumbnail.png",
+    "navmapThumbnail": "images/scene-thumbnail.jpg",
     "favicon": "favicon_asset"
   },
   "owner": "",
@@ -16,8 +16,8 @@
     {
       "name": "spawn_south",
       "default": true,
-      "position": { "x": 8, "y": 2.2, "z": 9.2 },
-      "cameraTarget": { "x": 8, "y": 5.8, "z": 16 }
+      "position": { "x": 8, "y": 1.2, "z": 8.5 },
+      "cameraTarget": { "x": 8, "y": 6.5, "z": 20 }
     }
   ],
   "requiredPermissions": ["ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE"],

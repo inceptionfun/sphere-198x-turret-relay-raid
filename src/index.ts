@@ -1,6 +1,6 @@
-﻿import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
+import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
+import { buildOrbitalArena } from './arenaBuilder'
 import { bossSphere } from './entities/bossSphere'
-import { buildOrbitalArena } from './entities/orbitalArena'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
 import { gameLoop } from './systems/gameLoop'
@@ -14,26 +14,33 @@ export function main(): void {
   const arenaRefs = buildOrbitalArena()
   bossSphere.initFromArena(arenaRefs)
   turretManager.initFromArena(arenaRefs)
+  turretSystem.bindPointerEvents()
   bossAI.init()
   setupUi()
   gameLoop.start()
 
-  engine.addSystem((dt: number) => {
-    handleDebugToggle()
-    gameLoop.update(dt)
-    turretSystem.update(dt)
-    bossAI.update(dt)
-    bossSphere.update(dt)
-    turretManager.update(dt)
-    limbo.update(dt)
-  }, 1, 'sphere-198x-systems')
+  engine.addSystem(
+    (dt: number) => {
+      handleDebugToggle()
+      gameLoop.update(dt)
+      turretSystem.update(dt)
+      bossAI.update(dt)
+      bossSphere.update(dt)
+      turretManager.update(dt)
+      limbo.update(dt)
+    },
+    1,
+    'sphere-198x-systems'
+  )
 }
 
 function handleDebugToggle(): void {
   const now = Date.now()
-  if (inputSystem.getInputCommand(InputAction.IA_ACTION_4, PointerEventType.PET_DOWN) !== null && now >= debugToggleAt) {
+  if (
+    inputSystem.getInputCommand(InputAction.IA_ACTION_4, PointerEventType.PET_DOWN) !== null &&
+    now >= debugToggleAt
+  ) {
     debugToggleAt = now + 300
     hudState.debugOpen = !hudState.debugOpen
   }
 }
-

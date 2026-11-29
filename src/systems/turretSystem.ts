@@ -1,6 +1,13 @@
-﻿import { engine, InputAction, inputSystem, PointerEventType, Transform } from '@dcl/sdk/ecs'
+import {
+  engine,
+  InputAction,
+  inputSystem,
+  PointerEventType,
+  pointerEventsSystem,
+  Transform
+} from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
-import { SceneLayout, tuning } from '../config'
+import { SceneLayout, tuning, TurretKind } from '../config'
 import { audio } from '../core/audio'
 import { spawnProjectile } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
@@ -10,6 +17,35 @@ import { session } from '../state/session'
 class TurretSystem {
   private nextInteractAt = 0
   private nextFireAt = 0
+  private pointerBound = false
+
+  bindPointerEvents(): void {
+    if (this.pointerBound) return
+    for (const turret of turretManager.turrets) {
+      pointerEventsSystem.onPointerDown(
+        {
+          entity: turret.bodyEntity,
+          opts: {
+            button: InputAction.IA_POINTER,
+            hoverText: `FIRE ${turret.def.id}`,
+            maxDistance: 16
+          }
+        },
+        () => this.activateTurret(turretManager.turrets.indexOf(turret))
+      )
+    }
+    this.pointerBound = true
+  }
+
+  activateTurret(index: number): void {
+    if (index < 0 || index >= turretManager.turrets.length) return
+    turretManager.activeIndex = index
+    const cooldown = this.cooldownFor(turretManager.active.def.kind)
+    this.nextFireAt = Date.now() + cooldown * 1000
+    this.nextInteractAt = Date.now() + 300
+    this.fireActiveTurret()
+    audio.playCue('periscope_toggle', turretManager.active.def.position)
+  }
 
   update(dt: number): void {
     if (session.phase !== 'running') return
@@ -20,15 +56,15 @@ class TurretSystem {
 
   private handleInteraction(): void {
     const now = Date.now()
+    if (now < this.nextInteractAt) return
+
     const pressed = inputSystem.getInputCommand(InputAction.IA_ACTION_3, PointerEventType.PET_DOWN) !== null
-    if (!pressed || now < this.nextInteractAt) return
-    this.nextInteractAt = now + 500
+    if (!pressed) return
 
     const player = Transform.get(engine.PlayerEntity)
     const idx = turretManager.findNearest(player.position)
     if (Vector3.distanceSquared(player.position, turretManager.turrets[idx].def.position) <= 16) {
-      turretManager.activeIndex = idx
-      audio.playCue('periscope_toggle', turretManager.turrets[idx].def.position)
+      this.activateTurret(idx)
     }
   }
 
@@ -37,9 +73,22 @@ class TurretSystem {
     const turret = turretManager.active
     if (turret.overheated || now < this.nextFireAt) return
 
-    const cooldown = turret.def.kind === 'kinetic' ? 0.18 : turret.def.kind === 'railgun' ? 2.0 : 0.55
+    const player = Transform.get(engine.PlayerEntity)
+    if (Vector3.distanceSquared(player.position, turret.def.position) > 16) return
+
+    const cooldown = this.cooldownFor(turret.def.kind)
     this.nextFireAt = now + cooldown * 1000
-    turretManager.addHeat(dt * 60)
+    turretManager.addHeat(dt)
+    this.fireActiveTurret()
+  }
+
+  private cooldownFor(kind: TurretKind): number {
+    return kind === 'kinetic' ? 0.18 : kind === 'railgun' ? 2.0 : 0.55
+  }
+
+  private fireActiveTurret(): void {
+    const turret = turretManager.active
+    if (turret.overheated) return
 
     const origin = turret.def.position
     const target = SceneLayout.bossPosition
@@ -63,10 +112,18 @@ class TurretSystem {
 
     let damage = 0
     switch (turret.def.kind) {
-      case 'plasma': damage = 90; break
-      case 'kinetic': damage = 32; break
-      case 'railgun': damage = 120 * tuning.railCritMultiplier; break
-      default: damage = 45; break
+      case 'plasma':
+        damage = 90
+        break
+      case 'kinetic':
+        damage = 32
+        break
+      case 'railgun':
+        damage = 120 * tuning.railCritMultiplier
+        break
+      default:
+        damage = 45
+        break
     }
 
     damage *= session.damageScale
@@ -75,5 +132,3 @@ class TurretSystem {
 }
 
 export const turretSystem = new TurretSystem()
-
-

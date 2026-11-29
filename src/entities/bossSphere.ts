@@ -1,4 +1,4 @@
-﻿import { Entity, Transform } from '@dcl/sdk/ecs'
+import { Entity, Transform } from '@dcl/sdk/ecs'
 import { Quaternion } from '@dcl/sdk/math'
 import { tuning } from '../config'
 import { events } from '../core/events'
@@ -24,13 +24,22 @@ class BossSphere {
 
   update(dt: number): void {
     if (this.hp <= 0) return
-    const rotSpeed = this.phase >= 3 ? tuning.shieldRotationDegPerSec * 1.6 : tuning.shieldRotationDegPerSec
+    const rotSpeed =
+      this.phase >= 3
+        ? tuning.shieldRotationDegPerSec * 1.6
+        : tuning.shieldRotationDegPerSec
+
     this.shieldAngle = (this.shieldAngle + rotSpeed * dt) % 360
 
     const shieldTransform = Transform.getMutable(this.shieldPivotEntity)
     shieldTransform.rotation = Quaternion.fromEulerDegrees(0, this.shieldAngle, 0)
 
-    this.phase = this.hp / this.maxHp <= tuning.phase3HpPercent ? 3 : this.hp / this.maxHp <= tuning.phase2HpPercent ? 2 : 1
+    this.phase =
+      this.hp / this.maxHp <= tuning.phase3HpPercent
+        ? 3
+        : this.hp / this.maxHp <= tuning.phase2HpPercent
+          ? 2
+          : 1
     this.coreExposed = this.phase === 3
   }
 

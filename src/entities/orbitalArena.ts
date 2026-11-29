@@ -1,4 +1,4 @@
-﻿import {
+import {
   engine,
   Entity,
   Transform,
@@ -9,10 +9,14 @@
   GltfContainer
 } from '@dcl/sdk/ecs'
 import { Vector3, Quaternion, Color4 } from '@dcl/sdk/math'
-
-export const ARENA_CENTER = Vector3.create(8.0, 2.0, 16.0)
-export const BOSS_POS = Vector3.create(8.0, 5.8, 16.0)
-export const LIMBO_POS = Vector3.create(1.8, 11.5, 9.5)
+import {
+  BOSS_POSITION,
+  LIMBO_POSITION,
+  PLATFORM_CENTER,
+  PLATFORM_SIZE,
+  TurretDefs,
+  TurretKind
+} from '../config'
 
 const MODEL_RING = 'assets/models/orbital_ring_deck.glb'
 const MODEL_BOSS = 'assets/models/boss_sphere_core.glb'
@@ -21,9 +25,9 @@ const MODEL_TURRET = 'assets/models/turret_modular.glb'
 
 export interface TurretNode {
   index: number
-  type: 'FLAK' | 'KINETIC' | 'EMP' | 'PLASMA' | 'RAILGUN'
+  type: TurretKind
   root: Entity
-  barrel: Entity
+  body: Entity
   basePos: Vector3
 }
 
@@ -33,101 +37,106 @@ export interface ArenaRefs {
   turrets: TurretNode[]
 }
 
+function turretYaw(position: Vector3): number {
+  return (Math.atan2(BOSS_POSITION.x - position.x, BOSS_POSITION.z - position.z) * 180) / Math.PI
+}
+
 export function buildOrbitalArena(): ArenaRefs {
-  // 1. ORBITAL RING DECK VISUAL + INVISIBLE PHYSICS GUARDRAILS
-  const ringVisual = engine.addEntity()
-  Transform.create(ringVisual, { position: Vector3.create(ARENA_CENTER.x, ARENA_CENTER.y - 0.2, ARENA_CENTER.z) })
-  GltfContainer.create(ringVisual, { src: MODEL_RING })
+  // 1. Orbital ring deck GLB (top surface at world Y = 1) + invisible full-deck collider
+  const deckCollider = engine.addEntity()
+  Transform.create(deckCollider, {
+    position: Vector3.create(PLATFORM_CENTER.x, PLATFORM_CENTER.y - 0.5, PLATFORM_CENTER.z),
+    scale: PLATFORM_SIZE
+  })
+  MeshCollider.setBox(deckCollider)
 
-  const segments = 24
-  const ringMidRadius = 6.2
-  const deckWidth = 3.2
-  const segmentLength = (2 * Math.PI * ringMidRadius) / segments + 0.15
+  const deckVisual = engine.addEntity()
+  Transform.create(deckVisual, { position: PLATFORM_CENTER })
+  GltfContainer.create(deckVisual, { src: MODEL_RING })
 
-  for (let i = 0; i < segments; i++) {
-    const angle = (i / segments) * Math.PI * 2
-    const x = ARENA_CENTER.x + Math.sin(angle) * ringMidRadius
-    const z = ARENA_CENTER.z + Math.cos(angle) * ringMidRadius
-    const rotY = (angle * 180) / Math.PI
-
-    // Invisible floor collider for the catwalk.
-    const floorTile = engine.addEntity()
-    Transform.create(floorTile, {
-      position: Vector3.create(x, ARENA_CENTER.y - 0.2, z),
-      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
-      scale: Vector3.create(segmentLength, 0.4, deckWidth)
-    })
-    MeshCollider.setBox(floorTile)
-
-    // Invisible inner rail at the well edge.
-    const innerRail = engine.addEntity()
-    Transform.create(innerRail, {
-      position: Vector3.create(ARENA_CENTER.x + Math.sin(angle) * 4.55, ARENA_CENTER.y + 0.75, ARENA_CENTER.z + Math.cos(angle) * 4.55),
-      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
-      scale: Vector3.create(segmentLength, 1.5, 0.25)
-    })
-    MeshCollider.setBox(innerRail, ColliderLayer.CL_PHYSICS)
-
-    // Invisible outer rail.
-    const outerRail = engine.addEntity()
-    Transform.create(outerRail, {
-      position: Vector3.create(ARENA_CENTER.x + Math.sin(angle) * 7.85, ARENA_CENTER.y + 0.75, ARENA_CENTER.z + Math.cos(angle) * 7.85),
-      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
-      scale: Vector3.create(segmentLength, 1.5, 0.25)
-    })
-    MeshCollider.setBox(outerRail, ColliderLayer.CL_PHYSICS)
-  }
-
-  // 2. BOSS SPHERE (GLB + collision)
+  // 2. Boss Sphere GLB (radius 2.8m at origin of the GLB) + sphere collider
   const bossRoot = engine.addEntity()
-  Transform.create(bossRoot, { position: BOSS_POS, scale: Vector3.create(1, 1, 1) })
+  Transform.create(bossRoot, { position: BOSS_POSITION, scale: Vector3.create(1, 1, 1) })
 
   const bossVisual = engine.addEntity()
   Transform.create(bossVisual, { parent: bossRoot })
   GltfContainer.create(bossVisual, { src: MODEL_BOSS })
   MeshCollider.setSphere(bossVisual)
 
-  // 3. ROTATING SHIELD PIVOT + GLB ARC
+  // 3. Rotating energy shield GLB, pivot at boss centre. The GLB cap is centred on its own origin.
   const shieldPivot = engine.addEntity()
   Transform.create(shieldPivot, { parent: bossRoot, position: Vector3.Zero() })
 
   const shieldArc = engine.addEntity()
-  Transform.create(shieldArc, { parent: shieldPivot, position: Vector3.Zero(), scale: Vector3.create(1, 1, 1) })
+  Transform.create(shieldArc, { parent: shieldPivot, position: Vector3.Zero() })
   GltfContainer.create(shieldArc, { src: MODEL_SHIELD })
   MeshCollider.setSphere(shieldArc)
 
-  // 4. EIGHT COLOR-CODED TURRETS (GLB bodies, positions and rotations intact)
-  const turretSpecs: Array<{ type: TurretNode['type'] }> = [
-    { type: 'FLAK' },
-    { type: 'KINETIC' },
-    { type: 'EMP' },
-    { type: 'PLASMA' },
-    { type: 'RAILGUN' },
-    { type: 'PLASMA' },
-    { type: 'EMP' },
-    { type: 'KINETIC' }
-  ]
-
+  // 4. Eight colour-coded turrets. Positions/yaw come from config; each turret GLB has ground pivot at (0,0,0).
   const turrets: TurretNode[] = []
-  const turretRadius = 5.8
 
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * 45 * Math.PI) / 180
-    const tx = ARENA_CENTER.x - Math.sin(angle) * turretRadius
-    const tz = ARENA_CENTER.z - Math.cos(angle) * turretRadius
-    const pos = Vector3.create(tx, ARENA_CENTER.y, tz)
+  for (let i = 0; i < TurretDefs.length; i++) {
+    const def = TurretDefs[i]
+    const yawDeg = turretYaw(def.position)
 
     const root = engine.addEntity()
-    const yawDeg = (i * 45) % 360
-    Transform.create(root, { position: pos, rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0) })
+    Transform.create(root, {
+      position: def.position,
+      rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0)
+    })
 
     const body = engine.addEntity()
     Transform.create(body, { parent: root })
     GltfContainer.create(body, { src: MODEL_TURRET })
     MeshCollider.setBox(body)
 
-    turrets.push({ index: i, type: turretSpecs[i].type, root, barrel: body, basePos: pos })
+    turrets.push({ index: i, type: def.kind, root, body, basePos: def.position })
+  }
+
+  // 5. Spectral Limbo balcony (gameplay penalty platform)
+  const limboRoot = engine.addEntity()
+  Transform.create(limboRoot, { position: LIMBO_POSITION })
+
+  const limboFloor = engine.addEntity()
+  Transform.create(limboFloor, {
+    parent: limboRoot,
+    position: Vector3.Zero(),
+    scale: Vector3.create(4, 0.3, 4)
+  })
+  MeshRenderer.setBox(limboFloor)
+  MeshCollider.setBox(limboFloor)
+  Material.setPbrMaterial(limboFloor, {
+    albedoColor: Color4.create(0.1, 0.25, 0.35, 0.85),
+    emissiveColor: Color4.create(0.0, 0.6, 0.9, 1),
+    emissiveIntensity: 0.8
+  })
+
+  const railHeight = 1.0
+  const railThick = 0.06
+  const railY = 0.15 + railHeight / 2
+  const half = 2
+  const railColor = Color4.create(0.53, 0.8, 1.0, 0.35)
+  const railings = [
+    { pos: Vector3.create(0, railY, -half), scale: Vector3.create(4, railHeight, railThick) },
+    { pos: Vector3.create(0, railY, half), scale: Vector3.create(4, railHeight, railThick) },
+    { pos: Vector3.create(-half, railY, 0), scale: Vector3.create(railThick, railHeight, 4) },
+    { pos: Vector3.create(half, railY, 0), scale: Vector3.create(railThick, railHeight, 4) }
+  ]
+  for (const rail of railings) {
+    const e = engine.addEntity()
+    Transform.create(e, { parent: limboRoot, position: rail.pos, scale: rail.scale })
+    MeshRenderer.setBox(e)
+    MeshCollider.setBox(e, ColliderLayer.CL_PHYSICS)
+    Material.setPbrMaterial(e, {
+      albedoColor: railColor,
+      metallic: 0.1,
+      roughness: 0.05
+    })
   }
 
   return { bossRoot, shieldPivot, turrets }
 }
+
+export const ARENA_CENTER = PLATFORM_CENTER
+export const BOSS_POS = BOSS_POSITION
+export const LIMBO_POS = LIMBO_POSITION
