@@ -31,7 +31,7 @@ function uiComponent() {
   return [
     <UiEntity
       key="hud"
-      uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { top: 12, left: 12 }, width: 320 }}
+      uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { top: 12, right: 12 }, width: 320 }}
     >
       <Label value="SPHERE-198X: TURRET RELAY RAID" fontSize={14} color={Color4.White()} />
       <Label value={timerText} fontSize={30} color={Color4.Yellow()} />
@@ -94,7 +94,7 @@ function uiComponent() {
     hudState.debugOpen ? (
       <UiEntity
         key="debug"
-        uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { right: 12, top: 12 }, width: 240, padding: 8 }}
+        uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { left: 12, top: 12 }, width: 240, padding: 8 }}
         uiBackground={{ color: Color4.create(0, 0, 0, 0.8) }}
       >
         <Label value="DEBUG TUNING" fontSize={12} color={Color4.Yellow()} />
