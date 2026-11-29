@@ -64,7 +64,7 @@ class BossAI {
   }
 
   update(dt: number): void {
-    if (session.phase !== 'running') return
+    if (session.phase !== 'running' || bossSphere.hp <= 0) return
 
     const now = Date.now()
     this.updateMortar(now)

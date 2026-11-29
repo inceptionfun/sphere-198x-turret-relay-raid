@@ -31,7 +31,7 @@ class GameLoop {
       this.end('defeat')
       return
     }
-    if (bossSphere.hp <= 0) {
+    if (bossSphere.hp <= 0 && bossSphere.isDeathSequenceComplete()) {
       this.end('victory')
     }
   }
@@ -70,8 +70,9 @@ class GameLoop {
     if (result === 'victory') {
       audio.playCue('victory_explosion')
       events.bossDefeated.emit({ timeLeft: session.timeLeftSeconds })
-      spawnCascadeExplosions(SceneLayout.bossPosition)
-      spawnFireworks(SceneLayout.bossPosition)
+      const explosionPosition = bossSphere.getExplosionPosition()
+      spawnCascadeExplosions(explosionPosition)
+      spawnFireworks(explosionPosition)
     } else {
       audio.playCue('hazard_warning')
     }

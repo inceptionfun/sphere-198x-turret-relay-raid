@@ -25,6 +25,10 @@ class BossSphere {
   coreExposed = false
   droneCount = 0
   private bobTime = 0
+  private deathState: 'alive' | 'rising' | 'complete' = 'alive'
+  private deathTimer = 0
+  private readonly deathRiseDuration = 2.5
+  private readonly deathRiseHeight = 18
 
   get hp(): number {
     if (!this.stateEntity) return tuning.bossHp
@@ -34,6 +38,14 @@ class BossSphere {
   get maxHp(): number {
     if (!this.stateEntity) return tuning.bossHp
     return BossState.get(this.stateEntity).maxHp
+  }
+
+  isDeathSequenceComplete(): boolean {
+    return this.deathState === 'complete'
+  }
+
+  getExplosionPosition(): Vector3 {
+    return Vector3.create(BOSS_POSITION.x, BOSS_POSITION.y + this.deathRiseHeight, BOSS_POSITION.z)
   }
 
   initFromArena(refs: ArenaRefs): void {
@@ -50,7 +62,17 @@ class BossSphere {
   }
 
   update(dt: number): void {
-    if (this.hp <= 0) return
+    if (this.deathState === 'rising') {
+      this.deathTimer += dt
+      const t = Math.min(1, this.deathTimer / this.deathRiseDuration)
+      Transform.getMutable(this.entity).position.y = BOSS_POSITION.y + this.deathRiseHeight * t * t
+      if (t >= 1) {
+        this.deathState = 'complete'
+        Transform.getMutable(this.entity).scale = Vector3.Zero()
+      }
+      return
+    }
+    if (this.deathState === 'complete' || this.hp <= 0) return
 
     this.bobTime += dt
     Transform.getMutable(this.entity).position.y = BOSS_POSITION.y + Math.sin(this.bobTime * 0.35) * 0.5
@@ -99,11 +121,15 @@ class BossSphere {
 
   takeDamage(damage: number): void {
     const currentHp = this.hp
-    if (currentHp <= 0 || !this.stateEntity) return
+    if (currentHp <= 0 || !this.stateEntity || this.deathState !== 'alive') return
     const finalDamage = this.coreExposed ? damage * 1.5 : damage
     const state = BossState.getMutable(this.stateEntity)
     state.hp = Math.max(0, currentHp - finalDamage)
     events.bossHit.emit({ damage: finalDamage, hp: state.hp, maxHp: state.maxHp, phase: this.phase })
+    if (state.hp <= 0) {
+      this.deathState = 'rising'
+      this.deathTimer = 0
+    }
   }
 
   reset(): void {
@@ -112,8 +138,12 @@ class BossSphere {
     this.coreExposed = false
     this.droneCount = 0
     this.bobTime = 0
+    this.deathState = 'alive'
+    this.deathTimer = 0
     if (this.entity) {
-      Transform.getMutable(this.entity).position = BOSS_POSITION
+      const t = Transform.getMutable(this.entity)
+      t.position = BOSS_POSITION
+      t.scale = Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
     }
     if (this.stateEntity) {
       const state = BossState.getMutable(this.stateEntity)
