@@ -1,9 +1,10 @@
 import { engine, Entity, Schemas, Transform } from '@dcl/sdk/ecs'
-import { Quaternion } from '@dcl/sdk/math'
+import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { syncEntity } from '@dcl/sdk/network'
-import { tuning } from '../config'
+import { BOSS_RADIUS, tuning } from '../config'
 import { events } from '../core/events'
-import { ArenaRefs } from './orbitalArena'
+import { limbo } from '../systems/limbo'
+import { ArenaRefs, RADIAL_SCALE } from './orbitalArena'
 
 const BossState = engine.defineComponent('sphere198x::BossState', {
   hp: Schemas.Float,
@@ -66,6 +67,16 @@ class BossSphere {
           ? 2
           : 1
     this.coreExposed = this.phase === 3
+
+    // Player touching the boss core takes 1000% damage (instant limbo).
+    const player = Transform.getOrNull(engine.PlayerEntity)
+    if (player) {
+      const bossPos = Transform.get(this.entity).position
+      const contactRadius = BOSS_RADIUS * RADIAL_SCALE + 1.0
+      if (Vector3.distance(player.position, bossPos) <= contactRadius) {
+        limbo.applyDamage(1000)
+      }
+    }
   }
 
   isShieldUp(turretAngleDeg: number): boolean {

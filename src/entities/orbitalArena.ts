@@ -11,6 +11,7 @@ import {
 import { Vector3, Quaternion, Color4 } from '@dcl/sdk/math'
 import {
   BOSS_POSITION,
+  BOSS_RADIUS,
   LIMBO_POSITION,
   PLATFORM_CENTER,
   TurretDefs,
@@ -123,6 +124,14 @@ export function buildOrbitalArena(): ArenaRefs {
   GltfContainer.create(bossVisual, { src: MODEL_BOSS })
   MeshCollider.setSphere(bossVisual)
 
+  // Explicit physical collider for player-boss contact damage.
+  const bossCollider = engine.addEntity()
+  Transform.create(bossCollider, {
+    position: BOSS_POSITION,
+    scale: Vector3.create(BOSS_RADIUS * 2 * RADIAL_SCALE, BOSS_RADIUS * 2 * RADIAL_SCALE, BOSS_RADIUS * 2 * RADIAL_SCALE)
+  })
+  MeshCollider.setSphere(bossCollider, ColliderLayer.CL_PHYSICS)
+
   // 3. Rotating energy shield GLB, pivot at boss centre. The GLB cap is centred on its own origin.
   const shieldPivot = engine.addEntity()
   Transform.create(shieldPivot, { parent: bossRoot, position: Vector3.Zero() })
@@ -142,8 +151,7 @@ export function buildOrbitalArena(): ArenaRefs {
     const root = engine.addEntity()
     Transform.create(root, {
       position: def.position,
-      rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0),
-      scale: Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
+      rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0)
     })
 
     const body = engine.addEntity()
