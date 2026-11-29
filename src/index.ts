@@ -9,7 +9,6 @@ import { limbo } from './systems/limbo'
 import { npcBotSystem } from './systems/npcBotSystem'
 import { playerSync } from './systems/playerSync'
 import { setupSkybox } from './systems/skybox'
-import { turnaroundHologram } from './systems/turnaroundHologram'
 import { turretSystem } from './systems/turretSystem'
 import { session } from './state/session'
 import { hudState, setupUi } from './ui/hud'
@@ -24,7 +23,6 @@ export function main(): void {
   turretManager.initFromArena(arenaRefs)
   turretSystem.bindPointerEvents()
   npcBotSystem.init()
-  turnaroundHologram.init()
   bossAI.init()
   setupUi()
   gameLoop.start()
@@ -37,7 +35,6 @@ export function main(): void {
       bossAI.update(dt)
       droneSystem.update(dt)
       npcBotSystem.update(dt)
-      turnaroundHologram.update(dt)
       bossSphere.update(dt)
       turretManager.update(dt)
       limbo.update(dt)

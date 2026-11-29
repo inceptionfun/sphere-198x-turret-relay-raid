@@ -20,15 +20,17 @@ import {
 const MODEL_RING = 'assets/models/orbital_ring_deck.glb'
 const MODEL_BOSS = 'assets/models/boss_sphere_core.glb'
 const MODEL_SHIELD = 'assets/models/boss_shield_arc.glb'
+// Turnaround reference pack contains 3 distinct turret variants.
+// Cycle them across the 8 relay slots.
 const MODEL_TURRETS = [
-  'assets/models/turret_01.glb',
-  'assets/models/turret_02.glb',
-  'assets/models/turret_03.glb',
-  'assets/models/turret_04.glb',
-  'assets/models/turret_05.glb',
-  'assets/models/turret_06.glb',
-  'assets/models/turret_07.glb',
-  'assets/models/turret_08.glb'
+  'assets/models/turret_ref_left.glb',
+  'assets/models/turret_ref_center.glb',
+  'assets/models/turret_ref_right.glb',
+  'assets/models/turret_ref_left.glb',
+  'assets/models/turret_ref_center.glb',
+  'assets/models/turret_ref_right.glb',
+  'assets/models/turret_ref_left.glb',
+  'assets/models/turret_ref_center.glb'
 ]
 
 export interface TurretNode {
