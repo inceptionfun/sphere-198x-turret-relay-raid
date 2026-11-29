@@ -1,4 +1,5 @@
 import { movePlayerTo } from '~system/RestrictedActions'
+import { engine, Transform } from '@dcl/sdk/ecs'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
@@ -17,6 +18,7 @@ class LimboController {
     session.localPlayerDown = true
     session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
     session.setPlayerInLimbo(session.localPlayerId, true)
+    coopBossBalancer.sendPlayerToLimbo(session.localPlayerId, tuning.limboSeconds)
     audio.playCue('limbo_teleport')
     void movePlayerTo({
       newRelativePosition: SceneLayout.limboTowerPosition,
@@ -27,14 +29,25 @@ class LimboController {
   }
 
   update(dt: number): void {
-    if (!session.localPlayerDown) return
-    if (Date.now() >= session.localPlayerLimboUntil) this.revive()
+    if (session.localPlayerDown) {
+      if (Date.now() >= session.localPlayerLimboUntil) this.revive()
+      return
+    }
+
+    // Fall protection: if a player ends up inside the central well, send them to limbo.
+    if (session.phase === 'running') {
+      const player = Transform.getOrNull(engine.PlayerEntity)
+      if (player && player.position.y < 1.0) {
+        this.sendToLimbo()
+      }
+    }
   }
 
   private revive(): void {
     session.localPlayerDown = false
     session.localPlayerHealth = session.localPlayerMaxHealth
     session.setPlayerInLimbo(session.localPlayerId, false)
+    coopBossBalancer.releasePlayerFromLimbo(session.localPlayerId)
     audio.playCue('limbo_teleport')
     void movePlayerTo({
       newRelativePosition: SceneLayout.spawnPosition,

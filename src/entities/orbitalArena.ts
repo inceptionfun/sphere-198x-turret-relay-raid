@@ -13,7 +13,6 @@ import {
   BOSS_POSITION,
   LIMBO_POSITION,
   PLATFORM_CENTER,
-  PLATFORM_SIZE,
   TurretDefs,
   TurretKind
 } from '../config'
@@ -51,20 +50,61 @@ function turretYaw(position: Vector3): number {
 }
 
 export function buildOrbitalArena(): ArenaRefs {
-  // 1. Orbital ring deck GLB (x2 radial scale; top surface at world Y = 2) + full-deck collider
-  const deckCollider = engine.addEntity()
-  Transform.create(deckCollider, {
-    position: Vector3.create(PLATFORM_CENTER.x, PLATFORM_CENTER.y - 0.5, PLATFORM_CENTER.z),
-    scale: PLATFORM_SIZE
-  })
-  MeshCollider.setBox(deckCollider)
-
+  // 1. Orbital ring deck GLB (x2 radial scale; top surface at world Y = 2)
   const deckVisual = engine.addEntity()
   Transform.create(deckVisual, {
     position: PLATFORM_CENTER,
     scale: Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
   })
   GltfContainer.create(deckVisual, { src: MODEL_RING })
+
+  // Ring colliders: 24 floor segments + inner/outer guard rails.
+  // Inner radius 4.6 * 2 = 9.2, outer radius 7.8 * 2 = 15.6.
+  const innerRadius = 4.6 * RADIAL_SCALE
+  const outerRadius = 7.8 * RADIAL_SCALE
+  const ringMidRadius = (innerRadius + outerRadius) * 0.5
+  const deckWidth = outerRadius - innerRadius
+  const segments = 24
+  const segmentLength = (2 * Math.PI * ringMidRadius) / segments + 0.15
+
+  for (let i = 0; i < segments; i++) {
+    const angle = (i / segments) * Math.PI * 2
+    const x = PLATFORM_CENTER.x + Math.sin(angle) * ringMidRadius
+    const z = PLATFORM_CENTER.z + Math.cos(angle) * ringMidRadius
+    const rotY = (angle * 180) / Math.PI
+
+    const floorTile = engine.addEntity()
+    Transform.create(floorTile, {
+      position: Vector3.create(x, PLATFORM_CENTER.y - 0.2, z),
+      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
+      scale: Vector3.create(segmentLength, 0.4, deckWidth)
+    })
+    MeshCollider.setBox(floorTile)
+
+    const innerRail = engine.addEntity()
+    Transform.create(innerRail, {
+      position: Vector3.create(
+        PLATFORM_CENTER.x + Math.sin(angle) * (innerRadius - 0.05),
+        PLATFORM_CENTER.y + 0.9,
+        PLATFORM_CENTER.z + Math.cos(angle) * (innerRadius - 0.05)
+      ),
+      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
+      scale: Vector3.create(segmentLength, 1.8, 0.3)
+    })
+    MeshCollider.setBox(innerRail, ColliderLayer.CL_PHYSICS)
+
+    const outerRail = engine.addEntity()
+    Transform.create(outerRail, {
+      position: Vector3.create(
+        PLATFORM_CENTER.x + Math.sin(angle) * (outerRadius + 0.05),
+        PLATFORM_CENTER.y + 0.9,
+        PLATFORM_CENTER.z + Math.cos(angle) * (outerRadius + 0.05)
+      ),
+      rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
+      scale: Vector3.create(segmentLength, 1.8, 0.3)
+    })
+    MeshCollider.setBox(outerRail, ColliderLayer.CL_PHYSICS)
+  }
 
   // 2. Boss Sphere GLB (radius 2.8m at origin of the GLB) + sphere collider
   const bossRoot = engine.addEntity()
