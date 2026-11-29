@@ -4,11 +4,18 @@ GAME OVER 2026 Game Jam — Decentraland SDK 7 vertical slice.
 
 5-minute turret relay raid against the Core Leviathan: sprint between 8 color-coded turrets, manage heat, break the rotating Aegis Arc with Cyan EMP, burn hull with Orange Plasma, clear drones with Green Flak, and flank with the Violet Railgun.
 
+## Reference preview
+![SPHERE-198X concept turnaround](assets/reference/turnaround_d7653b6c.webp)
+
+![SPHERE-198X in-world preview](images/scene-thumbnail.jpg)
+
 ## Layout
-- Parcels: 1x2 (16m x 32m)
-- Deck: 15m x 24m centered at (8, 1, 15)
-- Boss Sphere: (8, 6.5, 20)
-- Limbo balcony: (8, 14.5, 4)
+- Parcels: 2x2 (32m x 32m)
+- Arena center: (16, 2, 16)
+- Deck: orbital ring, inner R = 9.2m, outer R = 15.6m, `RADIAL_SCALE = 2.0`
+- Boss Sphere: (16, 7.6, 16)
+- Limbo balcony: (3.6, 15, 3.2)
+- Turrets: 8 slots on R = 11.6m
 
 ## Controls
 - `E` — interact with nearest turret / switch turret
@@ -26,13 +33,13 @@ npm run build
 - [x] 8 color-coded turrets on exact positions: 2 Cyan EMP, 2 Orange Plasma, 2 Yellow Kinetic, 1 Green Flak, 1 Violet Railgun.
 - [x] Turret interaction by click (`OnPointerDown`) or `E`; projectiles and audio cues on fire.
 - [x] Heat gauge 0→100% over ~4.5s, overheat for 6s with steam/spark burst and forced turret swap.
-- [x] Boss Sphere 6000 HP at `(8, 6.5, 20)` — GLB hull, reactor lenses, rotating 120° Aegis shield.
+- [x] Boss Sphere 6000 HP at `(16, 7.6, 16)` — GLB hull, reactor lenses, rotating 120° Aegis shield.
 - [x] Cyan EMP breaks the shield; Orange Plasma high hull damage; Yellow Kinetic rapid fire; Violet Railgun 2.5× crit.
 - [x] Mortar strikes every 5s: red warning circle for 2.2s on the most active turret pad.
 - [x] Phase 2 (<65%): sweeping ground laser + seeker drone waves cleared by Green Flak.
 - [x] Phase 3 (<30%): faster shield rotation + exposed core taking 1.5× damage.
 - [x] 05:00 timer, JIP damage scaling `1 / (1 + 0.6 * (N - 1))`.
-- [x] 60s Spectral Limbo penalty at `(8, 14.5, 4)` with visible countdown and redeploy.
+- [x] 60s Spectral Limbo penalty at `(3.6, 15, 3.2)` with visible countdown and redeploy.
 - [x] Victory: multi-step cascade explosion + fireworks + `[ PLAY AGAIN ]` reset screen.
 - [x] Defeat screen with `[ PLAY AGAIN ]`.
 - [x] Debug UI panel (F4): tweak turret heat rate, boss HP, mortar warning delay, timer speed.
