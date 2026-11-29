@@ -5,6 +5,7 @@ import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
 import { events } from '../core/events'
 import { session } from '../state/session'
+import { playerSync } from './playerSync'
 
 class LimboController {
   applyDamage(damage: number): void {
@@ -19,6 +20,7 @@ class LimboController {
     session.localPlayerDown = true
     session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
     session.setPlayerInLimbo(session.localPlayerId, true)
+    playerSync.setLocalLimbo(true, session.localPlayerLimboUntil)
     coopBossBalancer.sendPlayerToLimbo(session.localPlayerId, tuning.limboSeconds)
     audio.playCue('limbo_teleport')
     void movePlayerTo({
@@ -48,6 +50,7 @@ class LimboController {
     session.localPlayerDown = false
     session.localPlayerHealth = session.localPlayerMaxHealth
     session.setPlayerInLimbo(session.localPlayerId, false)
+    playerSync.setLocalLimbo(false, 0)
     coopBossBalancer.releasePlayerFromLimbo(session.localPlayerId)
     audio.playCue('limbo_teleport')
     void movePlayerTo({

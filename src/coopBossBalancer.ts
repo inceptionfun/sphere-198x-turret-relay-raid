@@ -1,5 +1,6 @@
 import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
 import { ARENA_CENTER } from './arenaBuilder'
+import { playerSync } from './systems/playerSync'
 
 export interface PlayerDeckMember {
   id: string
@@ -117,9 +118,8 @@ export class CoopBossBalancer {
       humans += 1
     }
 
-    const localMember = this.members.get('local-player')
-    const localInLimbo = localMember?.inLimbo ?? false
-    const active = humans + (this.npcBotActive ? 1 : 0) - (localInLimbo ? 1 : 0)
+    const limboCount = playerSync.countPlayersInLimbo()
+    const active = humans + (this.npcBotActive ? 1 : 0) - limboCount
     return Math.max(1, active)
   }
 

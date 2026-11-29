@@ -7,7 +7,8 @@ import { ArenaRefs } from './orbitalArena'
 
 const BossState = engine.defineComponent('sphere198x::BossState', {
   hp: Schemas.Float,
-  maxHp: Schemas.Float
+  maxHp: Schemas.Float,
+  shieldDisabledUntil: Schemas.Int64
 })
 
 enum BossSyncIds {
@@ -20,7 +21,6 @@ class BossSphere {
   private stateEntity!: Entity
   phase = 1
   shieldAngle = 0
-  shieldDownUntil = 0
   coreExposed = false
   droneCount = 0
 
@@ -39,7 +39,11 @@ class BossSphere {
     this.shieldPivotEntity = refs.shieldPivot
 
     this.stateEntity = engine.addEntity()
-    BossState.create(this.stateEntity, { hp: tuning.bossHp, maxHp: tuning.bossHp })
+    BossState.create(this.stateEntity, {
+      hp: tuning.bossHp,
+      maxHp: tuning.bossHp,
+      shieldDisabledUntil: 0
+    })
     syncEntity(this.stateEntity, [BossState.componentId], BossSyncIds.BOSS_STATE)
   }
 
@@ -65,15 +69,17 @@ class BossSphere {
   }
 
   isShieldUp(turretAngleDeg: number): boolean {
-    if (this.hp <= 0) return false
-    if (Date.now() < this.shieldDownUntil) return false
+    if (this.hp <= 0 || !this.stateEntity) return false
+    if (Date.now() < BossState.get(this.stateEntity).shieldDisabledUntil) return false
     let diff = (turretAngleDeg - this.shieldAngle) % 360
     if (diff < 0) diff += 360
     return diff < tuning.shieldArcDegrees / 2 || diff > 360 - tuning.shieldArcDegrees / 2
   }
 
   breakShield(): void {
-    this.shieldDownUntil = Date.now() + 6000
+    if (!this.stateEntity) return
+    const state = BossState.getMutable(this.stateEntity)
+    state.shieldDisabledUntil = Date.now() + 6000
   }
 
   takeDamage(damage: number): void {
@@ -88,13 +94,13 @@ class BossSphere {
   reset(): void {
     this.phase = 1
     this.shieldAngle = 0
-    this.shieldDownUntil = 0
     this.coreExposed = false
     this.droneCount = 0
     if (this.stateEntity) {
       const state = BossState.getMutable(this.stateEntity)
       state.hp = tuning.bossHp
       state.maxHp = tuning.bossHp
+      state.shieldDisabledUntil = 0
     }
   }
 }

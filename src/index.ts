@@ -7,12 +7,15 @@ import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
 import { npcBotSystem } from './systems/npcBotSystem'
+import { playerSync } from './systems/playerSync'
 import { turretSystem } from './systems/turretSystem'
+import { session } from './state/session'
 import { hudState, setupUi } from './ui/hud'
 
 let debugToggleAt = 0
 
 export function main(): void {
+  playerSync.init(session.localPlayerId)
   const arenaRefs = buildOrbitalArena()
   bossSphere.initFromArena(arenaRefs)
   turretManager.initFromArena(arenaRefs)
