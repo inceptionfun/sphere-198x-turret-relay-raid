@@ -3,6 +3,7 @@ import bpy, bmesh, math, os
 ROOT = r'R:/Progect DEV/DCL/sphere_198x'
 RAW = ROOT + '/assets/models/raw'
 OUT = ROOT + '/assets/models'
+TEX = ROOT + '/assets/textures'
 
 def reset():
     if bpy.context.mode != 'OBJECT':
@@ -20,6 +21,33 @@ def make_material(name, base, emit=None, alpha=1.0, metallic=0.3, rough=0.6):
     bsdf = mat.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value = (*base, alpha)
     bsdf.inputs['Alpha'].default_value = alpha
+    if emit:
+        bsdf.inputs['Emission'].default_value = (*emit, 1.0)
+        bsdf.inputs['Emission Strength'].default_value = 2.5
+    bsdf.inputs['Metallic'].default_value = metallic
+    bsdf.inputs['Roughness'].default_value = rough
+    return mat
+
+def make_textured_material(name, texture_path, base, emit=None, alpha=1.0, metallic=0.3, rough=0.6):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = nodes.get('Principled BSDF')
+
+    img = bpy.data.images.load(texture_path, check_existing=True)
+    try:
+        img.pack()
+    except Exception:
+        pass
+
+    tex = nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    if alpha < 1.0:
+        links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+        bsdf.inputs['Alpha'].default_value = alpha
+        mat.blend_method = 'BLEND'
     if emit:
         bsdf.inputs['Emission'].default_value = (*emit, 1.0)
         bsdf.inputs['Emission Strength'].default_value = 2.5
@@ -94,7 +122,7 @@ def process_boss():
         print('  boss hull scaled to radius 2.8 from', round(max_r, 4))
     shade_smooth(hull)
     decimate_below(hull, 12000)
-    hull_mat = make_material('BossHull', (0.12, 0.14, 0.18), emit=(0.05, 0.03, 0.10), metallic=0.85, rough=0.3)
+    hull_mat = make_textured_material('BossHull', TEX + '/bossArmor.png', (0.12, 0.14, 0.18), emit=(0.05, 0.03, 0.10), metallic=0.85, rough=0.3)
     ink_mat = make_material('BossInk', (0.0, 0.0, 0.0), emit=(0.0, 0.0, 0.0), metallic=0.0, rough=0.5)
     assign_material(hull, hull_mat, 0)
     assign_material(hull, ink_mat, 1)
@@ -138,7 +166,7 @@ def process_shield():
     bpy.ops.mesh.delete(type='VERT')
     bm.free()
     bpy.ops.object.mode_set(mode='OBJECT')
-    shield_mat = make_material('ShieldArc', (0.0, 0.85, 1.0), emit=(0.0, 0.8, 1.0), alpha=0.35, metallic=0.0, rough=0.2)
+    shield_mat = make_textured_material('ShieldArc', TEX + '/shieldHex.png', (0.0, 0.85, 1.0), emit=(0.0, 0.8, 1.0), alpha=0.35, metallic=0.0, rough=0.2)
     assign_material(cap, shield_mat, 0)
     # Bright rim (circle around the cap edge, in the plane perpendicular to Blender +Y)
     rim_radius = 3.65 * math.sin(math.radians(60))

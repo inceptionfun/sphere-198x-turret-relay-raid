@@ -2,6 +2,7 @@ import bpy, math
 
 ROOT = r'R:/Progect DEV/DCL/sphere_198x'
 OUT = ROOT + '/assets/models'
+TEX = ROOT + '/assets/textures'
 
 def reset():
     if bpy.context.mode != 'OBJECT':
@@ -19,6 +20,33 @@ def make_material(name, base, emit=None, alpha=1.0, metallic=0.6, rough=0.5):
     bsdf = mat.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value = (*base, alpha)
     bsdf.inputs['Alpha'].default_value = alpha
+    if emit:
+        bsdf.inputs['Emission'].default_value = (*emit, 1.0)
+        bsdf.inputs['Emission Strength'].default_value = 2.0
+    bsdf.inputs['Metallic'].default_value = metallic
+    bsdf.inputs['Roughness'].default_value = rough
+    return mat
+
+def make_textured_material(name, texture_path, base, emit=None, alpha=1.0, metallic=0.6, rough=0.5):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = nodes.get('Principled BSDF')
+
+    img = bpy.data.images.load(texture_path, check_existing=True)
+    try:
+        img.pack()
+    except Exception:
+        pass
+
+    tex = nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    if alpha < 1.0:
+        links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+        bsdf.inputs['Alpha'].default_value = alpha
+        mat.blend_method = 'BLEND'
     if emit:
         bsdf.inputs['Emission'].default_value = (*emit, 1.0)
         bsdf.inputs['Emission Strength'].default_value = 2.0
@@ -59,11 +87,11 @@ def export_glb(name, objs):
 
 reset()
 
-gunmetal = make_material('Gunmetal', (0.08, 0.10, 0.13), metallic=0.8, rough=0.35)
+gunmetal = make_textured_material('Gunmetal', TEX + '/deckSteel.png', (0.08, 0.10, 0.13), metallic=0.8, rough=0.35)
 dark_metal = make_material('DarkMetal', (0.04, 0.05, 0.06), metallic=0.7, rough=0.5)
 ink = make_material('InkBlack', (0.0, 0.0, 0.0), emit=(0.0, 0.0, 0.0), metallic=0.0, rough=0.5)
 green_emit = make_material('RadarGreen', (0.0, 1.0, 0.25), emit=(0.0, 1.0, 0.25), metallic=0.0, rough=0.2)
-steel = make_material('Steel', (0.2, 0.22, 0.26), metallic=0.85, rough=0.3)
+steel = make_textured_material('Steel', TEX + '/deckSteel.png', (0.2, 0.22, 0.26), metallic=0.85, rough=0.3)
 
 # 1. Ring deck via boolean difference of two cylinders
 bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=7.8, depth=0.25, location=(0, 0, -0.125))
