@@ -7,6 +7,7 @@ import { events } from '../core/events'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
+import { droneSystem } from './droneSystem'
 import { limbo } from './limbo'
 
 class BossAI {
@@ -128,17 +129,10 @@ class BossAI {
   private updateDrones(now: number): void {
     if (bossSphere.phase < 2 || now < this.nextDroneWaveAt) return
     this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000
-    bossSphere.droneCount += 6
+    droneSystem.spawnWave(6)
+    bossSphere.droneCount = droneSystem.getActiveCount()
     session.setWarning('SEEKER DRONES - USE GREEN FLAK!', 2)
     audio.playCue('hazard_warning')
-
-    utils.timers.setTimeout(() => {
-      if (bossSphere.droneCount > 0) {
-        limbo.applyDamage(8 * bossSphere.droneCount)
-        session.setWarning('DRONES IMPACTED - CLEAR THEM WITH FLAK!', 1.5)
-        bossSphere.droneCount = 0
-      }
-    }, 8000)
   }
 }
 

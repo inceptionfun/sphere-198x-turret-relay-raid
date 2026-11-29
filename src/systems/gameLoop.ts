@@ -7,6 +7,7 @@ import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { bossAI } from './bossAI'
+import { droneSystem } from './droneSystem'
 import { session } from '../state/session'
 
 class GameLoop {
@@ -38,6 +39,7 @@ class GameLoop {
     bossSphere.reset()
     turretManager.reset()
     bossAI.reset()
+    droneSystem.reset()
     coopBossBalancer.resetForNewMatch()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()

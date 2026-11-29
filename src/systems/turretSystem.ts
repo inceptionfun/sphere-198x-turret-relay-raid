@@ -14,6 +14,7 @@ import { coopBossBalancer } from '../coopBossBalancer'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
+import { droneSystem } from './droneSystem'
 
 class TurretSystem {
   private nextInteractAt = 0
@@ -107,7 +108,8 @@ class TurretSystem {
       }
 
       if (turret.def.kind === 'flak') {
-        bossSphere.droneCount = Math.max(0, bossSphere.droneCount - 3)
+        droneSystem.destroyNearest(3)
+        bossSphere.droneCount = droneSystem.getActiveCount()
         return
       }
 

@@ -3,6 +3,7 @@ import { buildOrbitalArena } from './arenaBuilder'
 import { bossSphere } from './entities/bossSphere'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
+import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
 import { turretSystem } from './systems/turretSystem'
@@ -25,6 +26,7 @@ export function main(): void {
       gameLoop.update(dt)
       turretSystem.update(dt)
       bossAI.update(dt)
+      droneSystem.update(dt)
       bossSphere.update(dt)
       turretManager.update(dt)
       limbo.update(dt)
