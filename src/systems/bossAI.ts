@@ -82,7 +82,7 @@ class BossAI {
 
     events.mortarWarning.emit({ position, duration: tuning.mortarWarningSeconds })
     session.setWarning('MORTAR STRIKE - MOVE!', tuning.mortarWarningSeconds)
-    audio.playCue('hydra_breath_alarm')
+    audio.playCue('hazard_warning')
 
     const warnEntity = this.warningEntity
     Transform.getMutable(warnEntity).position = position

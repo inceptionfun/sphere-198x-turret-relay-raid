@@ -50,7 +50,6 @@ class GameLoop {
     session.lastPlayerDamageAt = 0
     session.setPlayerInLimbo(session.localPlayerId, false)
     session.hudWarning = ''
-    audio.playCue('turret_hum_loop')
     void movePlayerTo({
       newRelativePosition: SceneLayout.spawnPosition,
       cameraTarget: SceneLayout.bossPosition,
@@ -62,7 +61,6 @@ class GameLoop {
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
-    audio.playCue('turret_hum_loop')
   }
 
   private end(result: 'victory' | 'defeat'): void {
