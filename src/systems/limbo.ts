@@ -1,6 +1,6 @@
 import { movePlayerTo } from '~system/RestrictedActions'
 import { SceneLayout, tuning } from '../config'
-import { audio } from '../core/audio'
+import { audio } from '../audioManager'
 import { events } from '../core/events'
 import { session } from '../state/session'
 
@@ -16,7 +16,7 @@ class LimboController {
     session.localPlayerDown = true
     session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
     session.setPlayerInLimbo(session.localPlayerId, true)
-    audio.playCue('limbo_warp')
+    audio.playCue('limbo_teleport')
     void movePlayerTo({
       newRelativePosition: SceneLayout.limboTowerPosition,
       cameraTarget: SceneLayout.bossPosition,
@@ -34,7 +34,7 @@ class LimboController {
     session.localPlayerDown = false
     session.localPlayerHealth = session.localPlayerMaxHealth
     session.setPlayerInLimbo(session.localPlayerId, false)
-    audio.playCue('respawn')
+    audio.playCue('limbo_teleport')
     void movePlayerTo({
       newRelativePosition: SceneLayout.spawnPosition,
       cameraTarget: SceneLayout.bossPosition,

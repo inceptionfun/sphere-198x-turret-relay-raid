@@ -1,5 +1,5 @@
 import { SceneLayout, tuning } from '../config'
-import { audio } from '../core/audio'
+import { audio } from '../audioManager'
 import { events } from '../core/events'
 import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
@@ -51,12 +51,12 @@ class GameLoop {
   private end(result: 'victory' | 'defeat'): void {
     session.phase = result
     if (result === 'victory') {
-      audio.playCue('victory_fanfare')
+      audio.playCue('victory_explosion')
       events.bossDefeated.emit({ timeLeft: session.timeLeftSeconds })
       spawnCascadeExplosions(SceneLayout.bossPosition)
       spawnFireworks(SceneLayout.bossPosition)
     } else {
-      audio.playCue('defeat_sting')
+      audio.playCue('hazard_warning')
     }
   }
 }

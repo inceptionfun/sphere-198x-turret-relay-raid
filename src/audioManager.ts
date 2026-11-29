@@ -1,0 +1,48 @@
+import { AudioSource, engine, Entity, Transform } from '@dcl/sdk/ecs'
+import * as utils from '@dcl-sdk/utils'
+import { Vector3 } from '@dcl/sdk/math'
+
+const CUE_PATHS: Record<string, string> = {
+  turret_fire: 'assets/audio/turret_fire.mp3',
+  shield_hit: 'assets/audio/shield_hit.mp3',
+  shield_break: 'assets/audio/shield_break.mp3',
+  hull_hit: 'assets/audio/hull_hit.mp3',
+  overheat_alarm: 'assets/audio/overheat_alarm.mp3',
+  hazard_warning: 'assets/audio/hazard_warning.mp3',
+  mortar_impact: 'assets/audio/mortar_impact.mp3',
+  limbo_teleport: 'assets/audio/limbo_teleport.mp3',
+  victory_explosion: 'assets/audio/victory_explosion.mp3'
+}
+
+const CUE_DURATIONS: Record<string, number> = {
+  turret_fire: 0.4,
+  shield_hit: 0.3,
+  shield_break: 0.9,
+  hull_hit: 0.3,
+  overheat_alarm: 0.7,
+  hazard_warning: 1.9,
+  mortar_impact: 1.0,
+  limbo_teleport: 0.8,
+  victory_explosion: 3.2
+}
+
+class AudioManager {
+  playCue(name: string, position?: Vector3, volume = 0.8): void {
+    console.log(`[audio] ${name}`)
+    const clip = CUE_PATHS[name] ?? `assets/audio/${name}.mp3`
+    const duration = CUE_DURATIONS[name] ?? 1.0
+
+    const entity: Entity = engine.addEntity()
+    Transform.create(entity, { position: position ?? Vector3.Zero() })
+    AudioSource.create(entity, {
+      audioClipUrl: clip,
+      playing: true,
+      loop: false,
+      volume
+    })
+    utils.timers.setTimeout(() => engine.removeEntity(entity), (duration + 0.5) * 1000)
+  }
+}
+
+export const audioManager = new AudioManager()
+export const audio = audioManager

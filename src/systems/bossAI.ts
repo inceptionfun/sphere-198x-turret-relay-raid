@@ -2,7 +2,7 @@ import { engine, Entity, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import * as utils from '@dcl-sdk/utils'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
-import { audio } from '../core/audio'
+import { audio } from '../audioManager'
 import { events } from '../core/events'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
@@ -77,6 +77,7 @@ class BossAI {
     utils.timers.setTimeout(() => {
       Transform.getMutable(warnEntity).scale = Vector3.Zero()
       events.mortarImpact.emit({ position })
+      audio.playCue('mortar_impact', position)
       const player = Transform.get(engine.PlayerEntity)
       if (Vector3.distanceSquared(player.position, position) <= 9) {
         limbo.applyDamage(tuning.mortarDamage)
@@ -91,7 +92,7 @@ class BossAI {
       this.nextLaserAt = now + 8000
       this.nextLaserDamageAt = 0
       session.setWarning('LASER SWEEP ACROSS DECK!', 2)
-      audio.playCue('hydra_breath_alarm')
+      audio.playCue('hazard_warning')
     }
 
     const laserTransform = Transform.getMutable(this.laserEntity)
@@ -116,7 +117,7 @@ class BossAI {
     this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000
     bossSphere.droneCount += 6
     session.setWarning('SEEKER DRONES - USE GREEN FLAK!', 2)
-    audio.playCue('swarm_cue')
+    audio.playCue('hazard_warning')
 
     utils.timers.setTimeout(() => {
       if (bossSphere.droneCount > 0) {

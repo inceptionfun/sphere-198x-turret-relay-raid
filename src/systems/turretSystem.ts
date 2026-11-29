@@ -8,7 +8,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning, TurretKind } from '../config'
-import { audio } from '../core/audio'
+import { audio } from '../audioManager'
 import { spawnProjectile } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
@@ -44,7 +44,6 @@ class TurretSystem {
     this.nextFireAt = Date.now() + cooldown * 1000
     this.nextInteractAt = Date.now() + 300
     this.fireActiveTurret()
-    audio.playCue('periscope_toggle', turretManager.active.def.position)
   }
 
   update(dt: number): void {
@@ -93,17 +92,23 @@ class TurretSystem {
     const origin = turret.def.position
     const target = SceneLayout.bossPosition
     spawnProjectile(origin, target, Color4.fromHexString(turret.def.color), 220)
-    audio.playCue('cannon_fire', origin)
+    audio.playCue('turret_fire', origin)
 
     const angleDeg = (Math.atan2(target.x - origin.x, target.z - origin.z) * 180) / Math.PI
     const shieldUp = bossSphere.isShieldUp(angleDeg)
 
     if (turret.def.kind === 'emp') {
-      if (shieldUp) bossSphere.breakShield()
+      if (shieldUp) {
+        bossSphere.breakShield()
+        audio.playCue('shield_break', origin)
+      }
       return
     }
 
-    if (shieldUp) return
+    if (shieldUp) {
+      audio.playCue('shield_hit', origin)
+      return
+    }
 
     if (turret.def.kind === 'flak') {
       bossSphere.droneCount = Math.max(0, bossSphere.droneCount - 3)
@@ -128,6 +133,7 @@ class TurretSystem {
 
     damage *= session.damageScale
     bossSphere.takeDamage(damage)
+    audio.playCue('hull_hit', origin)
   }
 }
 

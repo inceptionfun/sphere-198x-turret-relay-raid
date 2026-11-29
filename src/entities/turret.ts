@@ -1,6 +1,7 @@
 import { Entity } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { TurretDefs, tuning } from '../config'
+import { audio } from '../audioManager'
 import { spawnBurst } from '../core/vfx'
 import { ArenaRefs } from './orbitalArena'
 
@@ -84,6 +85,7 @@ class TurretManager {
       t.overheated = true
       t.overheatUntil = Date.now() + tuning.turretOverheatVentSeconds * 1000
       spawnBurst(t.def.position, Color4.create(1, 0.5, 0.1, 1), 14, 1.2)
+      audio.playCue('overheat_alarm', t.def.position)
     }
   }
 }
