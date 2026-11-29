@@ -9,3 +9,5 @@ Dockerfile
 dist
 README.md
 src
+ref
+*.pdf

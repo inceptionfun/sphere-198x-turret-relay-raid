@@ -4,3 +4,4 @@
 .env
 explorer-mcp*.log
 playtest*.log
+ref/
