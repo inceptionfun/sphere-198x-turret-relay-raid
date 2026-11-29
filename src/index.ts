@@ -6,6 +6,7 @@ import { bossAI } from './systems/bossAI'
 import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
+import { npcBotSystem } from './systems/npcBotSystem'
 import { turretSystem } from './systems/turretSystem'
 import { hudState, setupUi } from './ui/hud'
 
@@ -16,6 +17,7 @@ export function main(): void {
   bossSphere.initFromArena(arenaRefs)
   turretManager.initFromArena(arenaRefs)
   turretSystem.bindPointerEvents()
+  npcBotSystem.init()
   bossAI.init()
   setupUi()
   gameLoop.start()
@@ -27,6 +29,7 @@ export function main(): void {
       turretSystem.update(dt)
       bossAI.update(dt)
       droneSystem.update(dt)
+      npcBotSystem.update(dt)
       bossSphere.update(dt)
       turretManager.update(dt)
       limbo.update(dt)

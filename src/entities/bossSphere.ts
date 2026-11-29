@@ -1,25 +1,46 @@
-import { Entity, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, Schemas, Transform } from '@dcl/sdk/ecs'
 import { Quaternion } from '@dcl/sdk/math'
+import { syncEntity } from '@dcl/sdk/network'
 import { tuning } from '../config'
 import { events } from '../core/events'
 import { ArenaRefs } from './orbitalArena'
 
+const BossState = engine.defineComponent('sphere198x::BossState', {
+  hp: Schemas.Float,
+  maxHp: Schemas.Float
+})
+
+enum BossSyncIds {
+  BOSS_STATE = 19801
+}
+
 class BossSphere {
   entity!: Entity
   shieldPivotEntity!: Entity
-  hp = tuning.bossHp
-  maxHp = tuning.bossHp
+  private stateEntity!: Entity
   phase = 1
   shieldAngle = 0
   shieldDownUntil = 0
   coreExposed = false
   droneCount = 0
 
+  get hp(): number {
+    if (!this.stateEntity) return tuning.bossHp
+    return BossState.get(this.stateEntity).hp
+  }
+
+  get maxHp(): number {
+    if (!this.stateEntity) return tuning.bossHp
+    return BossState.get(this.stateEntity).maxHp
+  }
+
   initFromArena(refs: ArenaRefs): void {
     this.entity = refs.bossRoot
     this.shieldPivotEntity = refs.shieldPivot
-    this.hp = tuning.bossHp
-    this.maxHp = tuning.bossHp
+
+    this.stateEntity = engine.addEntity()
+    BossState.create(this.stateEntity, { hp: tuning.bossHp, maxHp: tuning.bossHp })
+    syncEntity(this.stateEntity, [BossState.componentId], BossSyncIds.BOSS_STATE)
   }
 
   update(dt: number): void {
@@ -56,20 +77,25 @@ class BossSphere {
   }
 
   takeDamage(damage: number): void {
-    if (this.hp <= 0) return
+    const currentHp = this.hp
+    if (currentHp <= 0 || !this.stateEntity) return
     const finalDamage = this.coreExposed ? damage * 1.5 : damage
-    this.hp = Math.max(0, this.hp - finalDamage)
-    events.bossHit.emit({ damage: finalDamage, hp: this.hp, maxHp: this.maxHp, phase: this.phase })
+    const state = BossState.getMutable(this.stateEntity)
+    state.hp = Math.max(0, currentHp - finalDamage)
+    events.bossHit.emit({ damage: finalDamage, hp: state.hp, maxHp: state.maxHp, phase: this.phase })
   }
 
   reset(): void {
-    this.hp = tuning.bossHp
-    this.maxHp = tuning.bossHp
     this.phase = 1
     this.shieldAngle = 0
     this.shieldDownUntil = 0
     this.coreExposed = false
     this.droneCount = 0
+    if (this.stateEntity) {
+      const state = BossState.getMutable(this.stateEntity)
+      state.hp = tuning.bossHp
+      state.maxHp = tuning.bossHp
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { engine, Transform } from '@dcl/sdk/ecs'
+import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
 import { ARENA_CENTER } from './arenaBuilder'
 
 export interface PlayerDeckMember {
@@ -20,8 +20,13 @@ export interface CoopBalanceSnapshot {
 export class CoopBossBalancer {
   private members: Map<string, PlayerDeckMember> = new Map()
   private elapsedSec = 0
+  private npcBotActive = false
   private readonly deckCheckRadius = 22.0
   private readonly stalePlayerTimeoutSec = 12.0
+
+  public setNpcBotActive(active: boolean): void {
+    this.npcBotActive = active
+  }
 
   constructor() {
     this.upsertPlayer('local-player', false, 0)
@@ -107,12 +112,14 @@ export class CoopBossBalancer {
   }
 
   public getActiveDeckPlayersCount(): number {
-    let active = 0
-    for (const member of this.members.values()) {
-      if (!member.inLimbo) {
-        active += 1
-      }
+    let humans = 0
+    for (const _ of engine.getEntitiesWith(PlayerIdentityData)) {
+      humans += 1
     }
+
+    const localMember = this.members.get('local-player')
+    const localInLimbo = localMember?.inLimbo ?? false
+    const active = humans + (this.npcBotActive ? 1 : 0) - (localInLimbo ? 1 : 0)
     return Math.max(1, active)
   }
 

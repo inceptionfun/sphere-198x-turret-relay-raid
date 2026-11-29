@@ -8,6 +8,7 @@ import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { bossAI } from './bossAI'
 import { droneSystem } from './droneSystem'
+import { npcBotSystem } from './npcBotSystem'
 import { session } from '../state/session'
 
 class GameLoop {
@@ -40,6 +41,7 @@ class GameLoop {
     turretManager.reset()
     bossAI.reset()
     droneSystem.reset()
+    npcBotSystem.reset()
     coopBossBalancer.resetForNewMatch()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
