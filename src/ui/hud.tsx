@@ -1,10 +1,11 @@
 import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { tuning } from '../config'
+import { TurretDefs, tuning } from '../config'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
 import { gameLoop } from '../systems/gameLoop'
+import { playerSync } from '../systems/playerSync'
 
 export const hudState = { debugOpen: false }
 
@@ -27,6 +28,8 @@ function uiComponent() {
   const playerHpPercent = Math.max(0, (session.localPlayerHealth / session.localPlayerMaxHealth) * 100)
   const damageFlash = Date.now() - session.lastPlayerDamageAt < 200
   const elapsed = session.sessionStartedAt > 0 ? (Date.now() - session.sessionStartedAt) / 1000 : 999
+  const squad = playerSync.getPlayerStates()
+  const now = Date.now()
 
   return [
     <UiEntity
@@ -43,6 +46,33 @@ function uiComponent() {
         <UiEntity uiTransform={{ width: `${hpPercent}%`, height: '100%' }} uiBackground={{ color: Color4.Red() }} />
       </UiEntity>
       <Label value={`BOSS HP ${Math.round(hpPercent)}%  PHASE ${bossSphere.phase}`} fontSize={11} color={Color4.Red()} />
+      {squad.length > 1 ? (
+        <UiEntity
+          key="squad"
+          uiTransform={{ display: 'flex', flexDirection: 'column', margin: { top: 6 }, padding: 4 }}
+          uiBackground={{ color: Color4.create(0, 0, 0, 0.45) }}
+        >
+          <Label value={`SQUAD ${squad.length}`} fontSize={10} color={Color4.Yellow()} />
+          {squad.map((member) => {
+            const isLocal = member.playerId === session.localPlayerId
+            const inLimbo = member.inLimbo && member.limboUntil > now
+            const turret = member.activeTurretIndex >= 0 ? TurretDefs[member.activeTurretIndex] : undefined
+            const status = inLimbo
+              ? `LIMBO ${Math.ceil((member.limboUntil - now) / 1000)}s`
+              : turret
+                ? `TURRET ${turret.id} ${Math.round(member.heat)}%`
+                : 'IDLE'
+            return (
+              <Label
+                key={member.playerId}
+                value={`${isLocal ? '> ' : ''}${member.displayName}  ${status}`}
+                fontSize={9}
+                color={inLimbo ? Color4.Red() : member.overheated ? Color4.Yellow() : Color4.White()}
+              />
+            )
+          })}
+        </UiEntity>
+      ) : null}
       <Label value={`TURRET: ${turret ? turret.def.id : '---'}  HEAT ${Math.round(heatPercent)}%`} fontSize={10} color={turret && turret.overheated ? Color4.Red() : Color4.create(0, 1, 1, 1)} />
       <UiEntity uiTransform={{ width: 300, height: 6, margin: { top: 4 } }} uiBackground={{ color: Color4.create(0.15, 0.15, 0.15, 1) }}>
         <UiEntity uiTransform={{ width: `${heatPercent}%`, height: '100%' }} uiBackground={{ color: heatPercent > 80 ? Color4.Red() : Color4.Yellow() }} />
@@ -73,7 +103,7 @@ function uiComponent() {
         <Label value="MISSION ACCOMPLISHED" fontSize={40} color={Color4.Yellow()} />
         <Label value={`CLEAR TIME: ${timerText}`} fontSize={18} color={Color4.White()} />
         <UiEntity uiTransform={{ width: 180, height: 40, margin: { top: 16 } }} uiBackground={{ color: Color4.create(0.2, 0.9, 0.3, 1) }} onMouseDown={() => gameLoop.restart()}>
-          <Label value="[ PLAY AGAIN ]" fontSize={12} color={Color4.Black()} />
+          <Label value={session.isHost ? '[ PLAY AGAIN ]' : '[ WAITING FOR HOST ]'} fontSize={12} color={Color4.Black()} />
         </UiEntity>
       </UiEntity>
     ) : null,
@@ -86,7 +116,7 @@ function uiComponent() {
       >
         <Label value="MISSION FAILED" fontSize={40} color={Color4.Red()} />
         <UiEntity uiTransform={{ width: 180, height: 40, margin: { top: 16 } }} uiBackground={{ color: Color4.create(0.2, 0.9, 0.3, 1) }} onMouseDown={() => gameLoop.restart()}>
-          <Label value="[ PLAY AGAIN ]" fontSize={12} color={Color4.Black()} />
+          <Label value={session.isHost ? '[ PLAY AGAIN ]' : '[ WAITING FOR HOST ]'} fontSize={12} color={Color4.Black()} />
         </UiEntity>
       </UiEntity>
     ) : null,
@@ -98,6 +128,7 @@ function uiComponent() {
         uiBackground={{ color: Color4.create(0, 0, 0, 0.8) }}
       >
         <Label value="DEBUG TUNING" fontSize={12} color={Color4.Yellow()} />
+        <Label value={`SYNC: ${session.isHost ? 'HOST' : 'CLIENT'}  HOST ${session.hostPlayerId.slice(-6)} SHIELD ${Math.round(bossSphere.shieldAngle)} DEG`} fontSize={10} color={Color4.White()} />
         <UiEntity uiTransform={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
           <Label value={`HEAT RATE ${tuning.turretHeatRatePerSec.toFixed(1)}/s`} fontSize={10} color={Color4.White()} />
           <UiEntity uiTransform={{ width: 60, height: 18 }} uiBackground={{ color: Color4.Gray() }} onMouseDown={() => { tuning.turretHeatRatePerSec = Math.max(5, tuning.turretHeatRatePerSec - 2) }}>

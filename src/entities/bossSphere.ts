@@ -2,18 +2,33 @@ import { engine, Entity, Schemas, Transform } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { syncEntity } from '@dcl/sdk/network'
 import { BOSS_POSITION, BOSS_RADIUS, tuning } from '../config'
+import { networkSyncConfig } from '../networkConfig'
 import { events } from '../core/events'
 import { limbo } from '../systems/limbo'
+import { playerSync } from '../systems/playerSync'
+import { session } from '../state/session'
 import { ArenaRefs, RADIAL_SCALE } from './orbitalArena'
 
 const BossState = engine.defineComponent('sphere198x::BossState', {
   hp: Schemas.Float,
   maxHp: Schemas.Float,
-  shieldDisabledUntil: Schemas.Int64
+  shieldDisabledUntil: Schemas.Int64,
+  shieldAngle: Schemas.Float,
+  shieldAngleUpdatedAt: Schemas.Int64
 })
 
 enum BossSyncIds {
   BOSS_STATE = 19801
+}
+
+function normalizeDegrees(value: number): number {
+  return ((value % 360) + 360) % 360
+}
+
+function shortestAngleDelta(target: number, current: number): number {
+  let delta = normalizeDegrees(target - current)
+  if (delta > 180) delta -= 360
+  return delta
 }
 
 class BossSphere {
@@ -24,11 +39,9 @@ class BossSphere {
   shieldAngle = 0
   coreExposed = false
   droneCount = 0
-  private bobTime = 0
-  private deathState: 'alive' | 'rising' | 'complete' = 'alive'
-  private deathTimer = 0
-  private readonly deathRiseDuration = 2.5
-  private readonly deathRiseHeight = 18
+  private lastShieldSyncAt = 0
+  private lastAuthorityId = ''
+  private deathState: 'alive' | 'complete' = 'alive'
 
   get hp(): number {
     if (!this.stateEntity) return tuning.bossHp
@@ -45,7 +58,7 @@ class BossSphere {
   }
 
   getExplosionPosition(): Vector3 {
-    return Vector3.create(BOSS_POSITION.x, BOSS_POSITION.y + this.deathRiseHeight, BOSS_POSITION.z)
+    return Vector3.create(BOSS_POSITION.x, BOSS_POSITION.y, BOSS_POSITION.z)
   }
 
   initFromArena(refs: ArenaRefs): void {
@@ -56,35 +69,15 @@ class BossSphere {
     BossState.create(this.stateEntity, {
       hp: tuning.bossHp,
       maxHp: tuning.bossHp,
-      shieldDisabledUntil: 0
+      shieldDisabledUntil: 0,
+      shieldAngle: 0,
+      shieldAngleUpdatedAt: 0
     })
     syncEntity(this.stateEntity, [BossState.componentId], BossSyncIds.BOSS_STATE)
   }
 
   update(dt: number): void {
-    if (this.deathState === 'rising') {
-      this.deathTimer += dt
-      const t = Math.min(1, this.deathTimer / this.deathRiseDuration)
-      Transform.getMutable(this.entity).position.y = BOSS_POSITION.y + this.deathRiseHeight * t * t
-      if (t >= 1) {
-        this.deathState = 'complete'
-        Transform.getMutable(this.entity).scale = Vector3.Zero()
-      }
-      return
-    }
     if (this.deathState === 'complete' || this.hp <= 0) return
-
-    this.bobTime += dt
-    Transform.getMutable(this.entity).position.y = BOSS_POSITION.y + Math.sin(this.bobTime * 0.35) * 0.5
-    const rotSpeed =
-      this.phase >= 3
-        ? tuning.shieldRotationDegPerSec * 1.6
-        : tuning.shieldRotationDegPerSec
-
-    this.shieldAngle = (this.shieldAngle + rotSpeed * dt) % 360
-
-    const shieldTransform = Transform.getMutable(this.shieldPivotEntity)
-    shieldTransform.rotation = Quaternion.fromEulerDegrees(0, this.shieldAngle, 0)
 
     this.phase =
       this.hp / this.maxHp <= tuning.phase3HpPercent
@@ -93,6 +86,49 @@ class BossSphere {
           ? 2
           : 1
     this.coreExposed = this.phase === 3
+
+    const rotSpeed =
+      this.phase >= 3
+        ? tuning.shieldRotationDegPerSec * 1.6
+        : tuning.shieldRotationDegPerSec
+
+    if (this.stateEntity) {
+      const authorityId = session.hostPlayerId
+      const authorityChanged = this.lastAuthorityId !== '' && this.lastAuthorityId !== authorityId
+      if (authorityChanged) {
+        // Align to the last published angle before taking over or resuming
+        // local prediction, so host migration does not visibly snap the shield.
+        this.shieldAngle = BossState.get(this.stateEntity).shieldAngle
+      }
+      this.lastAuthorityId = authorityId
+
+      if (session.isHost) {
+        // One elected client advances the canonical shield angle and publishes it
+        // at a low fixed rate so remote clients do not fight over the CRDT field.
+        this.shieldAngle = normalizeDegrees(this.shieldAngle + rotSpeed * dt)
+        const now = Date.now()
+        if (now - this.lastShieldSyncAt >= networkSyncConfig.shieldAngleIntervalMs) {
+          const state = BossState.getMutable(this.stateEntity)
+          state.shieldAngle = this.shieldAngle
+          state.shieldAngleUpdatedAt = now
+          this.lastShieldSyncAt = now
+        }
+      } else {
+        // Remote clients keep a smooth local prediction and gently converge to
+        // the authoritative angle. This avoids visible snapping at 10 Hz.
+        const state = BossState.get(this.stateEntity)
+        this.shieldAngle = normalizeDegrees(this.shieldAngle + rotSpeed * dt)
+        const correction = shortestAngleDelta(state.shieldAngle, this.shieldAngle)
+        if (Math.abs(correction) > 0.5) {
+          this.shieldAngle = normalizeDegrees(
+            this.shieldAngle + correction * Math.min(1, dt * networkSyncConfig.shieldCorrectionRate)
+          )
+        }
+      }
+    }
+
+    const shieldTransform = Transform.getMutable(this.shieldPivotEntity)
+    shieldTransform.rotation = Quaternion.fromEulerDegrees(0, this.shieldAngle, 0)
 
     // Player touching the boss core takes 1000% damage (instant limbo).
     const player = Transform.getOrNull(engine.PlayerEntity)
@@ -108,18 +144,26 @@ class BossSphere {
   isShieldUp(turretAngleDeg: number): boolean {
     if (this.hp <= 0 || !this.stateEntity) return false
     if (Date.now() < BossState.get(this.stateEntity).shieldDisabledUntil) return false
-    let diff = (turretAngleDeg - this.shieldAngle) % 360
-    if (diff < 0) diff += 360
+    const diff = normalizeDegrees(turretAngleDeg - this.shieldAngle)
     return diff < tuning.shieldArcDegrees / 2 || diff > 360 - tuning.shieldArcDegrees / 2
   }
 
-  breakShield(): void {
-    if (!this.stateEntity) return
+  requestShieldBreak(): void {
+    playerSync.queueLocalShieldBreak()
+  }
+
+  applyAuthoritativeShieldBreak(): void {
+    if (!session.isHost || !this.stateEntity) return
     const state = BossState.getMutable(this.stateEntity)
     state.shieldDisabledUntil = Date.now() + 6000
   }
 
-  takeDamage(damage: number): void {
+  requestDamage(damage: number): void {
+    playerSync.queueLocalDamage(damage)
+  }
+
+  applyAuthoritativeDamage(damage: number): void {
+    if (!session.isHost) return
     const currentHp = this.hp
     if (currentHp <= 0 || !this.stateEntity || this.deathState !== 'alive') return
     const finalDamage = this.coreExposed ? damage * 1.5 : damage
@@ -127,8 +171,7 @@ class BossSphere {
     state.hp = Math.max(0, currentHp - finalDamage)
     events.bossHit.emit({ damage: finalDamage, hp: state.hp, maxHp: state.maxHp, phase: this.phase })
     if (state.hp <= 0) {
-      this.deathState = 'rising'
-      this.deathTimer = 0
+      this.deathState = 'complete'
     }
   }
 
@@ -137,9 +180,9 @@ class BossSphere {
     this.shieldAngle = 0
     this.coreExposed = false
     this.droneCount = 0
-    this.bobTime = 0
+    this.lastShieldSyncAt = 0
+    this.lastAuthorityId = ''
     this.deathState = 'alive'
-    this.deathTimer = 0
     if (this.entity) {
       const t = Transform.getMutable(this.entity)
       t.position = BOSS_POSITION
@@ -150,6 +193,8 @@ class BossSphere {
       state.hp = tuning.bossHp
       state.maxHp = tuning.bossHp
       state.shieldDisabledUntil = 0
+      state.shieldAngle = 0
+      state.shieldAngleUpdatedAt = Date.now()
     }
   }
 }

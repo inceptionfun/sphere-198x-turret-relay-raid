@@ -26,13 +26,42 @@ const CUE_DURATIONS: Record<string, number> = {
   victory_explosion: 3.2
 }
 
+const CUE_VOLUMES: Record<string, number> = {
+  turret_fire: 1.25,
+  shield_hit: 1.1,
+  shield_break: 1.55,
+  hull_hit: 1.2,
+  overheat_alarm: 1.35,
+  hazard_warning: 1.05,
+  mortar_impact: 1.6,
+  limbo_teleport: 1.5,
+  victory_explosion: 1.8
+}
+
+const CUE_COOLDOWNS: Record<string, number> = {
+  turret_fire: 0.06,
+  shield_hit: 0.08,
+  shield_break: 0.25,
+  hull_hit: 0.08,
+  overheat_alarm: 1.0,
+  hazard_warning: 1.5,
+  mortar_impact: 0.25,
+  limbo_teleport: 0.5,
+  victory_explosion: 0
+}
+
+const MAX_CONCURRENT_CUES = 24
+
 export class AudioManager {
   private lastPlayedAt = new Map<string, number>()
+  private activeCues = new Set<Entity>()
 
-  playCue(name: string, position?: Vector3, volume = 1.6): void {
-    console.log(`[audio] ${name}`)
+  playCue(name: string, position?: Vector3, volumeMultiplier = 1): void {
+    if (this.activeCues.size >= MAX_CONCURRENT_CUES) return
+
     const clip = CUE_PATHS[name] ?? `assets/audio/${name}.mp3`
     const duration = CUE_DURATIONS[name] ?? 1.0
+    const volume = (CUE_VOLUMES[name] ?? 1.2) * volumeMultiplier
 
     const entity: Entity = engine.addEntity()
     Transform.create(entity, { position: position ?? Vector3.Zero() })
@@ -42,20 +71,32 @@ export class AudioManager {
       loop: false,
       volume
     })
-    utils.timers.setTimeout(() => engine.removeEntity(entity), (duration + 0.5) * 1000)
+    this.activeCues.add(entity)
+    utils.timers.setTimeout(() => {
+      this.activeCues.delete(entity)
+      engine.removeEntity(entity)
+    }, (duration + 0.5) * 1000)
   }
 
   play(name: string, opts?: { position?: Vector3; volume?: number; cooldown?: number }): void {
     const now = Date.now()
-    const cooldown = opts?.cooldown ?? 0
+    const cooldown = opts?.cooldown ?? CUE_COOLDOWNS[name] ?? 0
     const last = this.lastPlayedAt.get(name) ?? 0
     if (cooldown > 0 && now - last < cooldown * 1000) return
     this.lastPlayedAt.set(name, now)
-    this.playCue(name, opts?.position, opts?.volume ?? 1.6)
+    this.playCue(name, opts?.position, opts?.volume ?? 1)
   }
 
   playTurretShot(type: string, position?: Vector3): void {
-    this.play('turret_fire', { position, volume: 1.4, cooldown: 0.05 })
+    this.play('turret_fire', { position, cooldown: CUE_COOLDOWNS.turret_fire })
+  }
+
+  reset(): void {
+    for (const entity of this.activeCues) {
+      engine.removeEntity(entity)
+    }
+    this.activeCues.clear()
+    this.lastPlayedAt.clear()
   }
 }
 

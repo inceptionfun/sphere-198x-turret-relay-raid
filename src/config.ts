@@ -39,6 +39,16 @@ export const SceneLayout = {
   limboTowerPosition: LIMBO_POSITION
 }
 
+/**
+ * Hard combat-zone bounds for the ring deck. The player is teleported back to
+ * the nearest safe point if they try to leave the arena during a running match.
+ */
+export const COMBAT_ZONE = {
+  outerRadius: 15.45,
+  safeOuterRadius: 15.0,
+  teleportY: 2.2,
+  correctionCooldownMs: 350
+} as const
 export interface TuningConfig {
   sessionDurationSeconds: number
   timerSpeed: number

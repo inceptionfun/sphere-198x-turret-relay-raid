@@ -17,13 +17,13 @@
     "game"
   ],
   "scene": {
+    "base": "0,0",
     "parcels": [
       "0,0",
       "1,0",
       "0,1",
       "1,1"
-    ],
-    "base": "0,0"
+    ]
   },
   "spawnPoints": [
     {
@@ -47,5 +47,8 @@
   "featureToggles": {
     "voiceChat": "enabled",
     "portableExperiences": "enabled"
+  },
+  "worldConfiguration": {
+    "name": "elonmuskito713.dcl.eth"
   }
 }

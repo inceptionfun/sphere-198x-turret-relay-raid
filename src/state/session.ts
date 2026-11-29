@@ -1,3 +1,4 @@
+import { engine, PlayerIdentityData } from '@dcl/sdk/ecs'
 import { getPlayer, onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { defaultTuning, getDamageScale } from '../config'
 
@@ -17,7 +18,6 @@ class SessionManager {
   warningUntil: number = 0
 
   private _players = new Set<string>()
-  private _playerOrder: string[] = []
   private _limboPlayers = new Set<string>()
 
   constructor() {
@@ -25,22 +25,48 @@ class SessionManager {
     if (local) {
       this.localPlayerId = local.userId
       this._players.add(local.userId)
-      this._playerOrder.push(local.userId)
     }
     onEnterScene((player) => {
       this._players.add(player.userId)
-      if (!this._playerOrder.includes(player.userId)) this._playerOrder.push(player.userId)
     })
     onLeaveScene((userId) => {
       this._players.delete(userId)
-      this._playerOrder = this._playerOrder.filter((id) => id !== userId)
       this._limboPlayers.delete(userId)
     })
   }
 
+  syncLocalIdentity(): void {
+    const local = getPlayer()
+    const sceneIdentity = PlayerIdentityData.getOrNull(engine.PlayerEntity)
+    const resolved = local?.userId || sceneIdentity?.address
+    if (!resolved || resolved === 'local') return
+    this.localPlayerId = resolved
+    this._players.add(resolved)
+  }
+
+  get knownPlayerIds(): string[] {
+    const ids = new Set<string>(this._players)
+    for (const [entity] of engine.getEntitiesWith(PlayerIdentityData)) {
+      const address = PlayerIdentityData.get(entity).address
+      if (address) ids.add(address)
+    }
+    if (this.localPlayerId !== 'local') ids.add(this.localPlayerId)
+    return [...ids].sort()
+  }
+
   get playerCount(): number { return Math.max(1, this._players.size) }
   get activePlayerCount(): number { return Math.max(1, [...this._players].filter((id) => !this._limboPlayers.has(id)).length) }
-  get isHost(): boolean { return this._playerOrder.length === 0 || this._playerOrder[0] === this.localPlayerId }
+
+  /**
+   * Every client must agree on a single writer for shared simulation state.
+   * The lexicographically smallest user id is deterministic across clients.
+   */
+  get hostPlayerId(): string {
+    const ids = this.knownPlayerIds
+    return ids.length > 0 ? ids[0] : this.localPlayerId
+  }
+
+  get isHost(): boolean { return this.hostPlayerId === this.localPlayerId }
   get damageScale(): number { return getDamageScale(this.activePlayerCount) }
 
   get localPlayerInLimbo(): boolean { return this.localPlayerDown && Date.now() < this.localPlayerLimboUntil }

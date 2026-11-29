@@ -21,8 +21,17 @@ import {
 const MODEL_RING = 'assets/models/orbital_ring_deck.glb'
 const MODEL_BOSS = 'assets/models/boss_sphere_core.glb'
 const MODEL_SHIELD = 'assets/models/boss_shield_arc.glb'
-// Single normalized Blender-processed turret used for every relay slot.
-const MODEL_TURRET = 'assets/models/turret_ref_left.glb'
+// Eight normalized Blender-processed turret variants, one per relay slot.
+const TURRET_MODELS = [
+  'assets/models/turret_01.glb',
+  'assets/models/turret_02.glb',
+  'assets/models/turret_03.glb',
+  'assets/models/turret_04.glb',
+  'assets/models/turret_05.glb',
+  'assets/models/turret_06.glb',
+  'assets/models/turret_07.glb',
+  'assets/models/turret_08.glb'
+]
 
 export interface TurretNode {
   index: number
@@ -157,7 +166,7 @@ export function buildOrbitalArena(): ArenaRefs {
 
     const body = engine.addEntity()
     Transform.create(body, { parent: root })
-    GltfContainer.create(body, { src: MODEL_TURRET })
+    GltfContainer.create(body, { src: TURRET_MODELS[i % TURRET_MODELS.length] })
     MeshCollider.setBox(body)
 
     turrets.push({ index: i, type: def.kind, root, body, basePos: def.position })

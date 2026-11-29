@@ -96,7 +96,7 @@ class NpcBotSystem {
     const muzzle = Vector3.create(origin.x, origin.y + 1.3, origin.z)
     spawnProjectile(muzzle, target, Color4.create(0.1, 0.9, 1, 1), 220)
     audio.playCue('turret_fire', muzzle, 0.9)
-    bossSphere.takeDamage(45 * coopBossBalancer.getDamageMultiplier())
+    bossSphere.requestDamage(45 * coopBossBalancer.getDamageMultiplier())
   }
 
   private slotPosition(index: number): Vector3 {

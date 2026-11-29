@@ -45,22 +45,28 @@ npm run build
 - [x] Debug UI panel (F4): tweak turret heat rate, boss HP, mortar warning delay, timer speed.
 - [x] Blender-processed GLB assets: boss sphere, energy shield, modular turret, orbital ring deck.
 - [x] Scene thumbnail and GitHub sync.
+- [x] Deterministic host election + synchronized shield rotation with local interpolation.
+- [x] Per-player active turret/heat mirrored through `sphere198x::PlayerState`; turret status beacons reflect local and remote activity.
+- [x] Shared match state syncs phase, start time, and match id for reconnect / late join.
+- [x] Squad HUD shows player names, limbo countdown, active turret, and heat.
+- [x] Host-authoritative boss damage and shield-break validation via monotonic player request counters.
+- [x] Audio balancing pass: per-cue volumes, cooldowns, concurrency cap, and reset cleanup.
+- [x] Centralized network intervals plus deterministic identity/host resolution from `PlayerIdentityData`.
+- [x] Host migration aligns to the last shield angle before authority takeover.
+- [x] Two-client playtest checklist documented in `docs/PLAYTEST.md`.
 
-## 🧊 Backlog / Not implemented yet
-- [ ] Multiplayer sync of boss HP and shared state (`syncEntity` / `MessageBus`).
-- [ ] Visible 3D seeker drone swarm (currently gameplay counter: Flak reduces `droneCount`, uncleared drones deal impact damage).
-- [ ] Real audio files in `assets/audio/` (currently `audio.playCue()` writes to console).
-- [ ] Composite-first scene graph migration (`assets/scene/main.composite` + Creator Hub MCP workflow).
-- [ ] In-world visual verification through Explorer MCP.
-- [ ] Performance/optimization pass: triangle budget, texture resize, LOD, mobile parity.
-- [ ] Deploy to Worlds / Genesis City.
-- [ ] Playtesting and balance tuning (Scene Feedback surveys).
+## Backlog / Not implemented yet
+- [ ] Multiplayer playtest with 2 real clients + NPC bot.
+- [ ] Validate host migration and match-state adoption under real latency.
+- [ ] Full server-side run validation / anti-cheat backend.
+- [ ] Deploy to World / Genesis City after playtest.
 
 ## Project structure
 ```
 src/
   index.ts                 main composition
   config.ts                layout, turret definitions, tuning
+  networkConfig.ts         shared network intervals and validation limits
   arenaBuilder.ts          re-export of the GLB arena builder
   entities/
     orbitalArena.ts        deck, boss, shield, turrets, limbo balcony
@@ -69,11 +75,13 @@ src/
   systems/
     turretSystem.ts        click/E, firing, heat
     bossAI.ts              mortars, laser sweep, drone waves
+    combatAuthority.ts     host-side boss damage / shield-break validation
+    playerSync.ts          per-player limbo, turret and combat request sync
     gameLoop.ts            timer, victory/defeat, reset
     limbo.ts               limbo penalty and redeploy
   core/
     vfx.ts                 projectiles, bursts, explosions, fireworks
-    audio.ts               audio cue stubs
+    audio.ts               audio manager, cue cooldowns and cleanup
     events.ts              event bus
   state/
     session.ts             session phase, player HP, JIP scaling

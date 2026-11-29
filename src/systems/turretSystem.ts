@@ -15,6 +15,7 @@ import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
 import { droneSystem } from './droneSystem'
+import { playerSync } from './playerSync'
 
 class TurretSystem {
   private nextInteractAt = 0
@@ -42,6 +43,7 @@ class TurretSystem {
   activateTurret(index: number): void {
     if (index < 0 || index >= turretManager.turrets.length) return
     turretManager.activeIndex = index
+    playerSync.setLocalTurretState(index, turretManager.active.heat, turretManager.active.overheated)
     const cooldown = this.cooldownFor(turretManager.active.def.kind)
     this.nextFireAt = Date.now() + cooldown * 1000
     this.nextInteractAt = Date.now() + 300
@@ -101,7 +103,7 @@ class TurretSystem {
 
       if (turret.def.kind === 'emp') {
         if (shieldUp) {
-          bossSphere.breakShield()
+          bossSphere.requestShieldBreak()
           audio.playCue('shield_break', origin)
         }
         return
@@ -135,7 +137,7 @@ class TurretSystem {
     }
 
     damage *= coopBossBalancer.getDamageMultiplier()
-    bossSphere.takeDamage(damage)
+    bossSphere.requestDamage(damage)
     audio.playCue('hull_hit', origin)
   }
 }

@@ -4,6 +4,8 @@ import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
+import { combatZone } from './systems/combatZone'
+import { combatAuthority } from './systems/combatAuthority'
 import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
@@ -17,6 +19,7 @@ import { hudState, setupUi } from './ui/hud'
 let debugToggleAt = 0
 
 export function main(): void {
+  session.syncLocalIdentity()
   setupSkybox()
   playerSync.init(session.localPlayerId)
   const arenaRefs = buildOrbitalArena()
@@ -30,16 +33,20 @@ export function main(): void {
 
   engine.addSystem(
     (dt: number) => {
+      session.syncLocalIdentity()
+      playerSync.refreshLocalIdentity(session.localPlayerId)
       handleDebugToggle()
       gameLoop.update(dt)
       turretSystem.update(dt)
       bossAI.update(dt)
       droneSystem.update(dt)
       npcBotSystem.update(dt)
+      combatAuthority.update()
       updateVfx(dt)
       bossSphere.update(dt)
       turretManager.update(dt)
       limbo.update(dt)
+      combatZone.update()
     },
     1,
     'sphere-198x-systems'
