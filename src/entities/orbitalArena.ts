@@ -51,7 +51,7 @@ function turretYaw(position: Vector3): number {
 }
 
 export function buildOrbitalArena(): ArenaRefs {
-  // 1. Orbital ring deck GLB (top surface at world Y = 1) + invisible full-deck collider
+  // 1. Orbital ring deck GLB (x2 radial scale; top surface at world Y = 2) + full-deck collider
   const deckCollider = engine.addEntity()
   Transform.create(deckCollider, {
     position: Vector3.create(PLATFORM_CENTER.x, PLATFORM_CENTER.y - 0.5, PLATFORM_CENTER.z),
@@ -60,12 +60,18 @@ export function buildOrbitalArena(): ArenaRefs {
   MeshCollider.setBox(deckCollider)
 
   const deckVisual = engine.addEntity()
-  Transform.create(deckVisual, { position: PLATFORM_CENTER })
+  Transform.create(deckVisual, {
+    position: PLATFORM_CENTER,
+    scale: Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
+  })
   GltfContainer.create(deckVisual, { src: MODEL_RING })
 
   // 2. Boss Sphere GLB (radius 2.8m at origin of the GLB) + sphere collider
   const bossRoot = engine.addEntity()
-  Transform.create(bossRoot, { position: BOSS_POSITION, scale: Vector3.create(1, 1, 1) })
+  Transform.create(bossRoot, {
+    position: BOSS_POSITION,
+    scale: Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
+  })
 
   const bossVisual = engine.addEntity()
   Transform.create(bossVisual, { parent: bossRoot })
@@ -91,7 +97,8 @@ export function buildOrbitalArena(): ArenaRefs {
     const root = engine.addEntity()
     Transform.create(root, {
       position: def.position,
-      rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0)
+      rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0),
+      scale: Vector3.create(RADIAL_SCALE, RADIAL_SCALE, RADIAL_SCALE)
     })
 
     const body = engine.addEntity()
@@ -146,7 +153,7 @@ export function buildOrbitalArena(): ArenaRefs {
   return { bossRoot, shieldPivot, turrets }
 }
 
-export const RADIAL_SCALE = 1 // TODO: switch to 2.0 when scene.json is 2x2 parcels
+export const RADIAL_SCALE = 2.0
 
 export const ARENA_CENTER = PLATFORM_CENTER
 export const BOSS_POS = BOSS_POSITION

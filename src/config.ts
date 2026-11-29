@@ -1,14 +1,15 @@
 import { Vector3 } from '@dcl/sdk/math'
 
-// Orbital defense platform: 15m x 24m, centered at (8, 1, 15). Top surface sits at Y = 1.
-export const PLATFORM_CENTER = Vector3.create(8, 1, 15)
-export const PLATFORM_SIZE = Vector3.create(15, 1, 24)
+// Orbital defense platform, 2x2 parcels (32m x 32m), deck top at Y = 2.
+// Ring deck GLB is scaled by RADIAL_SCALE = 2 in orbitalArena.ts.
+export const PLATFORM_CENTER = Vector3.create(16, 2, 16)
+export const PLATFORM_SIZE = Vector3.create(31.2, 1, 31.2)
 
-export const BOSS_POSITION = Vector3.create(8, 6.5, 20)
+export const BOSS_POSITION = Vector3.create(16, 7.6, 16)
 export const BOSS_RADIUS = 3.0
 
-export const SPAWN_POSITION = Vector3.create(8, 1.2, 8.5)
-export const LIMBO_POSITION = Vector3.create(8, 14.5, 4)
+export const SPAWN_POSITION = Vector3.create(16, 2.2, 6.0)
+export const LIMBO_POSITION = Vector3.create(3.6, 15, 3.2)
 
 export type TurretKind = 'flak' | 'kinetic' | 'emp' | 'plasma' | 'railgun'
 
@@ -20,14 +21,14 @@ export interface TurretDef {
 }
 
 export const TurretDefs: TurretDef[] = [
-  { id: 'EMP_WEST', kind: 'emp', position: Vector3.create(2, 2, 18), color: '#00e5ff' },
-  { id: 'EMP_EAST', kind: 'emp', position: Vector3.create(14, 2, 18), color: '#00e5ff' },
-  { id: 'PLASMA_WEST', kind: 'plasma', position: Vector3.create(2.5, 2, 13), color: '#ff8800' },
-  { id: 'PLASMA_EAST', kind: 'plasma', position: Vector3.create(13.5, 2, 13), color: '#ff8800' },
-  { id: 'KINETIC_SW', kind: 'kinetic', position: Vector3.create(5, 2, 9.5), color: '#ffee00' },
-  { id: 'KINETIC_SE', kind: 'kinetic', position: Vector3.create(11, 2, 9.5), color: '#ffee00' },
-  { id: 'FLAK_SOUTH', kind: 'flak', position: Vector3.create(8, 2, 8.5), color: '#00ff44' },
-  { id: 'RAILGUN_NORTH', kind: 'railgun', position: Vector3.create(8, 2, 27.5), color: '#cc44ff' }
+  { id: 'FLAK_SOUTH', kind: 'flak', position: Vector3.create(16, 2, 4.4), color: '#00ff44' },
+  { id: 'KINETIC_SW', kind: 'kinetic', position: Vector3.create(7.8, 2, 7.8), color: '#ffee00' },
+  { id: 'EMP_WEST', kind: 'emp', position: Vector3.create(4.4, 2, 16), color: '#00e5ff' },
+  { id: 'PLASMA_NW', kind: 'plasma', position: Vector3.create(7.8, 2, 24.2), color: '#ff8800' },
+  { id: 'RAILGUN_NORTH', kind: 'railgun', position: Vector3.create(16, 2, 27.6), color: '#cc44ff' },
+  { id: 'PLASMA_NE', kind: 'plasma', position: Vector3.create(24.2, 2, 24.2), color: '#ff8800' },
+  { id: 'EMP_EAST', kind: 'emp', position: Vector3.create(27.6, 2, 16), color: '#00e5ff' },
+  { id: 'KINETIC_SE', kind: 'kinetic', position: Vector3.create(24.2, 2, 7.8), color: '#ffee00' }
 ]
 
 export const SceneLayout = {

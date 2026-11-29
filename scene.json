@@ -11,13 +11,13 @@
   "contact": { "name": "inceptionfun", "email": "" },
   "main": "bin/index.js",
   "tags": ["game"],
-  "scene": { "parcels": ["0,0", "0,1"], "base": "0,0" },
+  "scene": { "parcels": ["0,0", "1,0", "0,1", "1,1"], "base": "0,0" },
   "spawnPoints": [
     {
       "name": "spawn_south",
       "default": true,
-      "position": { "x": 8, "y": 1.2, "z": 8.5 },
-      "cameraTarget": { "x": 8, "y": 6.5, "z": 20 }
+      "position": { "x": 16, "y": 2.2, "z": 6.0 },
+      "cameraTarget": { "x": 16, "y": 7.6, "z": 16 }
     }
   ],
   "requiredPermissions": ["ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE"],
