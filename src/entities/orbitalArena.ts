@@ -127,8 +127,9 @@ export function buildOrbitalArena(): ArenaRefs {
   // Explicit physical collider for player-boss contact damage.
   const bossCollider = engine.addEntity()
   Transform.create(bossCollider, {
-    position: BOSS_POSITION,
-    scale: Vector3.create(BOSS_RADIUS * 2 * RADIAL_SCALE, BOSS_RADIUS * 2 * RADIAL_SCALE, BOSS_RADIUS * 2 * RADIAL_SCALE)
+    parent: bossRoot,
+    position: Vector3.Zero(),
+    scale: Vector3.create(BOSS_RADIUS * RADIAL_SCALE, BOSS_RADIUS * RADIAL_SCALE, BOSS_RADIUS * RADIAL_SCALE)
   })
   MeshCollider.setSphere(bossCollider, ColliderLayer.CL_PHYSICS)
 

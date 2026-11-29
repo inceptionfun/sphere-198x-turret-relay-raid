@@ -1,7 +1,7 @@
 import { engine, Entity, Schemas, Transform } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { syncEntity } from '@dcl/sdk/network'
-import { BOSS_RADIUS, tuning } from '../config'
+import { BOSS_POSITION, BOSS_RADIUS, tuning } from '../config'
 import { events } from '../core/events'
 import { limbo } from '../systems/limbo'
 import { ArenaRefs, RADIAL_SCALE } from './orbitalArena'
@@ -24,6 +24,7 @@ class BossSphere {
   shieldAngle = 0
   coreExposed = false
   droneCount = 0
+  private bobTime = 0
 
   get hp(): number {
     if (!this.stateEntity) return tuning.bossHp
@@ -50,6 +51,9 @@ class BossSphere {
 
   update(dt: number): void {
     if (this.hp <= 0) return
+
+    this.bobTime += dt
+    Transform.getMutable(this.entity).position.y = BOSS_POSITION.y + Math.sin(this.bobTime * 0.35) * 0.5
     const rotSpeed =
       this.phase >= 3
         ? tuning.shieldRotationDegPerSec * 1.6
@@ -107,6 +111,10 @@ class BossSphere {
     this.shieldAngle = 0
     this.coreExposed = false
     this.droneCount = 0
+    this.bobTime = 0
+    if (this.entity) {
+      Transform.getMutable(this.entity).position = BOSS_POSITION
+    }
     if (this.stateEntity) {
       const state = BossState.getMutable(this.stateEntity)
       state.hp = tuning.bossHp
