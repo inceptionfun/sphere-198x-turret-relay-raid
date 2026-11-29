@@ -112,7 +112,8 @@ class BossAI {
     const laserTransform = Transform.getMutable(this.laserEntity)
     if (now < this.laserActiveUntil) {
       const t = Math.min(1, Math.max(0, (now - this.laserStartedAt) / 2000))
-      const z = 5 + t * 20
+      const zStart = SceneLayout.platformCenter.z - 11
+        const z = zStart + t * 22
       laserTransform.position = Vector3.create(SceneLayout.platformCenter.x, 1.05, z)
       laserTransform.scale = Vector3.create(15, 0.4, 0.6)
 
