@@ -1,5 +1,6 @@
 import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
 import { buildOrbitalArena } from './arenaBuilder'
+import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
@@ -35,6 +36,7 @@ export function main(): void {
       bossAI.update(dt)
       droneSystem.update(dt)
       npcBotSystem.update(dt)
+      updateVfx(dt)
       bossSphere.update(dt)
       turretManager.update(dt)
       limbo.update(dt)
