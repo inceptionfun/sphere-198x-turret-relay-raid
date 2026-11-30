@@ -1,5 +1,7 @@
 import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
 import { audio } from './audioManager'
+import { TELEMETRY_CONFIG } from './networkConfig'
+import { raidTelemetry } from './telemetry/raidTelemetry'
 import { buildOrbitalArena } from './arenaBuilder'
 import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
@@ -23,6 +25,7 @@ let debugToggleAt = 0
 
 export function main(): void {
   session.syncLocalIdentity()
+  raidTelemetry.init(TELEMETRY_CONFIG)
   setupSkybox()
   playerSync.init(session.localPlayerId)
   const arenaRefs = buildOrbitalArena()

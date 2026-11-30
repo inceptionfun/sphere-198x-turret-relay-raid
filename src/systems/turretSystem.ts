@@ -18,6 +18,7 @@ import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
 import { droneSystem } from './droneSystem'
 import { playerSync } from './playerSync'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 
 function weaponColor(kind: string): Color4 {
   switch (kind) {
@@ -66,6 +67,7 @@ class TurretSystem {
     networkBus.on(NetworkEvent.TURRET_SWITCH, (event) => {
       const origin = Vector3.create(event.x, event.y, event.z)
       spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), SceneLayout.bossPosition, weaponColor(event.weaponType), 90)
+      audio.play('turret_switch', { position: origin, cooldown: 0.12 })
     })
 
     networkBus.on(NetworkEvent.TURRET_FIRE, (event) => {
@@ -74,7 +76,7 @@ class TurretSystem {
       spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), SceneLayout.bossPosition, weaponColor(event.weaponType), 90)
       const index = turretManager.turrets.findIndex((t) => t.def.id === event.turretId)
       if (index >= 0) turretManager.triggerRecoil(index)
-      audio.play('turret_fire', { position: origin, volume: 1, cooldown: 0.06 })
+      audio.playTurretShot(event.weaponType, origin, 1)
     })
 
     networkBus.on(NetworkEvent.BOSS_HIT, (event) => {
@@ -98,6 +100,7 @@ class TurretSystem {
     if (!turret) return
 
     playerSync.setLocalTurretState(index, turret.heat, turret.overheated)
+    audio.play('turret_switch', { position: turret.def.position, cooldown: 0.12 })
     networkBus.emit(NetworkEvent.TURRET_SWITCH, {
       turretId: turret.def.id,
       weaponType: turret.def.kind,
@@ -105,6 +108,10 @@ class TurretSystem {
       y: turret.def.position.y,
       z: turret.def.position.z
     })
+    raidTelemetry.send('turret_switch', {
+      turretId: turret.def.id,
+      weaponType: turret.def.kind
+    }, `turret_switch:${turret.def.id}`, 150)
 
     this.nextInteractAt = Date.now() + 300
     this.tryFire()
@@ -165,6 +172,21 @@ class TurretSystem {
     this.fireActiveTurret()
   }
 
+  private reportBossHit(target: 'shield' | 'hull', damage: number, weaponType: string): void {
+    const snapshot = bossSphere.getSnapshot()
+    raidTelemetry.send(
+      'boss_hit',
+      {
+        target,
+        damage,
+        remainingHp: snapshot.hp,
+        remainingShield: snapshot.shieldHp,
+        weaponType
+      },
+      `boss_hit:${target}`,
+      350
+    )
+  }
   private fireActiveTurret(): void {
     const turret = turretManager.active
     if (!turret) return
@@ -174,7 +196,7 @@ class TurretSystem {
     spawnProjectile(origin, target, Color4.fromHexString(turret.def.color), 220)
     spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), target, Color4.fromHexString(turret.def.color), 90)
     turretManager.triggerRecoil(turretManager.activeIndex)
-    audio.playCue('turret_fire', origin)
+    audio.playTurretShot(turret.def.kind, origin)
     networkBus.emit(NetworkEvent.TURRET_FIRE, {
       turretId: turret.def.id,
       weaponType: turret.def.kind,
@@ -182,6 +204,7 @@ class TurretSystem {
       y: origin.y,
       z: origin.z
     })
+    raidTelemetry.recordTurretShot(turret.def.id, turret.def.kind)
 
     const angleDeg = (Math.atan2(origin.x - target.x, origin.z - target.z) * 180) / Math.PI
     const shieldUp = bossSphere.isShieldUp(angleDeg)
@@ -198,6 +221,7 @@ class TurretSystem {
           z: target.z
         })
         audio.playCue('shield_break', origin)
+        this.reportBossHit('shield', 0, turret.def.kind)
       }
       return
     }
@@ -218,6 +242,7 @@ class TurretSystem {
         z: target.z
       })
       audio.playCue('shield_hit', origin)
+      this.reportBossHit('shield', 0, turret.def.kind)
       return
     }
 
@@ -231,6 +256,7 @@ class TurretSystem {
       z: target.z
     })
     bossSphere.requestDamage(damage)
+    this.reportBossHit('hull', damage, turret.def.kind)
     audio.playCue('hull_hit', origin)
   }
 }

@@ -2,6 +2,7 @@ import { engine, Entity, Schemas } from '@dcl/sdk/ecs'
 import { syncEntity } from '@dcl/sdk/network'
 import { getPlayer } from '@dcl/sdk/players'
 import { networkSyncConfig } from '../networkConfig'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 
 const PlayerState = engine.defineComponent('sphere198x::PlayerState', {
   playerId: Schemas.String,
@@ -101,6 +102,21 @@ class PlayerSync {
     if (state.playerId !== playerId) state.playerId = playerId
     const local = getPlayer()
     if (local?.name && state.displayName !== local.name) state.displayName = local.name
+  }
+  reportSyncMismatch(localPhase: string, remotePhase: string, localHp: number, remoteHp: number): void {
+    const hpDiff = Math.abs(localHp - remoteHp)
+    if (localPhase === remotePhase && hpDiff <= 1) return
+    raidTelemetry.send(
+      'sync_mismatch',
+      {
+        localPhase,
+        remotePhase,
+        localHp: Number(localHp.toFixed(1)),
+        remoteHp: Number(remoteHp.toFixed(1))
+      },
+      'sync_mismatch',
+      1500
+    )
   }
   queueLocalDamage(damage: number): void {
     if (!this.localStateEntity || damage <= 0) return

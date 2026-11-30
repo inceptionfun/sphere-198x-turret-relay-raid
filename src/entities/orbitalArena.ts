@@ -26,6 +26,7 @@ const MODEL_TURRET_YAW = 'assets/models/turret_emp_yaw.glb'
 const MODEL_TURRET_PITCH = 'assets/models/turret_emp_pitch.glb'
 const TURRET_YAW_PIVOT_Y = 0.504
 const TURRET_PITCH_LOCAL_Y = 0.612
+const TURRET_MODEL_FORWARD_OFFSET_DEG = 0
 export interface TurretNode {
   index: number
   type: TurretKind
@@ -43,17 +44,21 @@ export interface ArenaRefs {
 }
 
 function turretYaw(position: Vector3): number {
-  return (Math.atan2(BOSS_POSITION.x - position.x, BOSS_POSITION.z - position.z) * 180) / Math.PI
+  // The rig's barrel is authored along local +Z. atan2(dx, dz) rotates +Z
+  // toward the boss; the offset is kept explicit for future model swaps.
+  const baseYaw = (Math.atan2(BOSS_POSITION.x - position.x, BOSS_POSITION.z - position.z) * 180) / Math.PI
+  return baseYaw + TURRET_MODEL_FORWARD_OFFSET_DEG
 }
 
-function addTurretCollider(root: Entity): void {
+function addTurretCollider(root: Entity): Entity {
   const collider = engine.addEntity()
   Transform.create(collider, {
     parent: root,
-    position: Vector3.create(0, 0.73, 0),
-    scale: Vector3.create(1.18, 1.46, 1.29)
+    position: Vector3.create(0, 0.9, 0),
+    scale: Vector3.create(2.0, 1.8, 1.5)
   })
-  MeshCollider.setBox(collider, ColliderLayer.CL_PHYSICS)
+  MeshCollider.setBox(collider, ColliderLayer.CL_PHYSICS | ColliderLayer.CL_POINTER)
+  return collider
 }
 
 export function buildOrbitalArena(): ArenaRefs {
@@ -86,7 +91,7 @@ export function buildOrbitalArena(): ArenaRefs {
       rotation: Quaternion.fromEulerDegrees(0, rotY, 0),
       scale: Vector3.create(segmentLength, 0.4, deckWidth)
     })
-    MeshCollider.setBox(floorTile)
+    MeshCollider.setBox(floorTile, ColliderLayer.CL_PHYSICS)
 
     const innerRail = engine.addEntity()
     Transform.create(innerRail, {
@@ -163,7 +168,7 @@ export function buildOrbitalArena(): ArenaRefs {
     const base = engine.addEntity()
     Transform.create(base, { parent: root })
     GltfContainer.create(base, { src: MODEL_TURRET_BASE })
-    addTurretCollider(root)
+    const turretCollider = addTurretCollider(root)
 
     const yaw = engine.addEntity()
     Transform.create(yaw, {
@@ -182,7 +187,7 @@ export function buildOrbitalArena(): ArenaRefs {
       index: i,
       type: def.kind,
       root,
-      body: base,
+      body: turretCollider,
       recoilEntity: pitch,
       recoilHome: Vector3.create(0, TURRET_PITCH_LOCAL_Y, 0),
       basePos: def.position

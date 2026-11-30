@@ -9,6 +9,7 @@ import { networkBus } from '../core/networkBus'
 import { applyBossDamage } from '../gameplay/bossHealth'
 import { limbo } from '../systems/limbo'
 import { playerSync } from '../systems/playerSync'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 import { session } from '../state/session'
 import { ArenaRefs, RADIAL_SCALE } from './orbitalArena'
 
@@ -115,6 +116,11 @@ class BossSphere {
         const weaponMode = this.weaponModeForPhase(this.phase)
         this.applyPhaseChangeEffect(this.phase, weaponMode)
         networkBus.emit(NetworkEvent.BOSS_PHASE_CHANGE, { phase: this.phase, weaponMode })
+        raidTelemetry.send('boss_phase_change', {
+          phase: this.phase,
+          weaponMode,
+          bossHp: this.hp
+        }, `boss_phase:${this.phase}`, 500)
       }
     }
 
@@ -187,6 +193,10 @@ class BossSphere {
     if (!session.isHost || !this.stateEntity) return
     const state = BossState.getMutable(this.stateEntity)
     state.shieldDisabledUntil = Date.now() + 6000
+    raidTelemetry.send('shield_break', {
+      phase: this.phase,
+      bossHp: this.hp
+    }, 'shield_break', 1000)
   }
 
   requestDamage(damage: number): void {

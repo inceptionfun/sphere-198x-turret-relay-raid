@@ -27,3 +27,12 @@ export const networkSyncConfig = {
     dedupeWindowMs: 60000
   }
 } as const
+
+export const TELEMETRY_CONFIG = {
+  enabled: true,
+  endpoint: 'http://localhost:8080/ingest',
+  token: 'dev-token',
+  sceneId: 'sphere-198x-turret-relay-raid',
+  heartbeatIntervalMs: 5000,
+  defaultThrottleMs: 450
+} as const

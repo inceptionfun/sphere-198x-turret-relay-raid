@@ -5,6 +5,7 @@ import { networkBus } from '../core/networkBus'
 import { bossSphere } from '../entities/bossSphere'
 import { networkSyncConfig } from '../networkConfig'
 import { session } from '../state/session'
+import { playerSync } from './playerSync'
 
 class RoundStateSync {
   private nextBroadcastAt = 0
@@ -65,6 +66,11 @@ class RoundStateSync {
   }): void {
     this.lastReceivedAt = Date.now()
     this.receivedCount += 1
+
+    if (!session.isHost) {
+      const remotePhase = payload.status === 'active' ? 'running' : payload.status
+      playerSync.reportSyncMismatch(session.phase, remotePhase, bossSphere.hp, payload.hp)
+    }
 
     if (session.isHost || session.phase !== 'running') return
     if (!Number.isFinite(payload.timeLeft)) return

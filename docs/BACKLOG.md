@@ -42,6 +42,14 @@
 - [x] Removed ~11.6 MB of unused GLB models
 - [x] `.dclignore` excludes reference assets, raw models and unused textures
 - [x] Official SDK 7 `.claude` skills copied from `hydra_198x`
+- [x] Sprint 1: centralized `GAME_CONFIG` projection without breaking `tuning` consumers
+- [x] Sprint 1: pure turret runtime state machine and per-turret heat model
+- [x] Sprint 1: frame-rate-independent heat accumulation/cooling and overheat recovery
+- [x] Sprint 1: single boss-defeat notification routed to `gameLoop`
+- [x] Sprint 1: match generation invalidation for delayed mortar callbacks
+- [x] Sprint 1: automated unit tests for heat, turret state, boss damage and match guards
+- [x] Raid telemetry module and local MCP ingest hooks
+- [x] Telemetry docs and local endpoint smoke test
 
 - [x] Custom in-scene preloader using `images/scene-thumbnail.jpg`
 - [x] Rigged turret pipeline from `ref/white_mesh` via `rig_turret_emp.py`

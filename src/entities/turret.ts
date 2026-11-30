@@ -17,6 +17,7 @@ import {
   updateTurretRuntime
 } from '../gameplay/turretRuntime'
 import { playerSync } from '../systems/playerSync'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 import { ArenaRefs } from './orbitalArena'
 
 export interface TurretRuntimeState extends TurretRuntimeCore {
@@ -169,6 +170,11 @@ class TurretManager {
       if (result.overheatedNow) {
         spawnBurst(turret.def.position, Color4.create(1, 0.5, 0.1, 1), 14, 1.2)
         audio.playCue('overheat_alarm', turret.def.position)
+        audio.playCue('steam_vent', turret.def.position, 0.9)
+        raidTelemetry.send('overheat_alarm', {
+          turretId: turret.def.id,
+          weaponType: turret.def.kind
+        }, `overheat:${turret.def.id}`, 2000)
       }
     }
 

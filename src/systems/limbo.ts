@@ -6,16 +6,17 @@ import { coopBossBalancer } from '../coopBossBalancer'
 import { events } from '../core/events'
 import { session } from '../state/session'
 import { playerSync } from './playerSync'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 
 class LimboController {
   applyDamage(damage: number): void {
     if (session.localPlayerDown) return
     session.localPlayerHealth = Math.max(0, session.localPlayerHealth - damage)
     session.lastPlayerDamageAt = Date.now()
-    if (session.localPlayerHealth <= 0) this.sendToLimbo()
+    if (session.localPlayerHealth <= 0) this.sendToLimbo('hp_depleted')
   }
 
-  sendToLimbo(): void {
+  sendToLimbo(reason = 'hp_depleted'): void {
     if (session.localPlayerDown) return
     session.localPlayerDown = true
     session.localPlayerLimboUntil = Date.now() + tuning.limboSeconds * 1000
@@ -28,6 +29,7 @@ class LimboController {
       cameraTarget: SceneLayout.bossPosition,
       duration: 1
     })
+    raidTelemetry.send('limbo_teleport', { reason })
     events.playerDown.emit({ playerId: session.localPlayerId })
   }
 
@@ -41,7 +43,7 @@ class LimboController {
     if (session.phase === 'running') {
       const player = Transform.getOrNull(engine.PlayerEntity)
       if (player && player.position.y < 1.0) {
-        this.sendToLimbo()
+        this.sendToLimbo('void_fall')
       }
     }
   }

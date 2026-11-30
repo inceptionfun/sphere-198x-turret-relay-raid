@@ -8,6 +8,7 @@ import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
 import { events, NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
+import { raidTelemetry } from '../telemetry/raidTelemetry'
 import { canEndMatch } from '../gameplay/matchLifecycle'
 import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
@@ -101,6 +102,8 @@ class GameLoop {
   }
   update(dt: number): void {
     this.syncSharedState()
+    if (session.phase === 'running') audio.startMusic()
+    else audio.stopMusic()
     session.clearWarningIfExpired()
     if (session.phase !== 'running') return
 
@@ -123,14 +126,23 @@ class GameLoop {
     this.resetMatchLocal()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
+    this.reportRoundStart()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
     this.publishMatchState(Date.now())
   }
 
+  private reportRoundStart(): void {
+    const snapshot = coopBossBalancer.getSnapshot()
+    raidTelemetry.send('round_start', {
+      playersCount: snapshot.activeDeckPlayers,
+      difficultyScale: snapshot.bossAttackIntervalScale
+    })
+  }
   private begin(): void {
     session.advanceMatchGeneration()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
+    this.reportRoundStart()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
   }
 
@@ -225,6 +237,12 @@ class GameLoop {
     if (!canEndMatch(session.phase)) return
     session.phase = result
     bossAI.cancelPendingAttacks()
+    raidTelemetry.flushFireBatches()
+    raidTelemetry.send('round_end', {
+      result,
+      durationSec: Math.max(0, tuning.sessionDurationSeconds - session.timeLeftSeconds),
+      finalPhase: bossSphere.phase
+    })
     const bossPosition = bossSphere.getExplosionPosition()
 
     if (result === 'victory') {
