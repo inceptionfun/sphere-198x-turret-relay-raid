@@ -26,7 +26,7 @@ const MODEL_TURRET_YAW = 'assets/models/turret_emp_yaw.glb'
 const MODEL_TURRET_PITCH = 'assets/models/turret_emp_pitch.glb'
 const TURRET_YAW_PIVOT_Y = 0.504
 const TURRET_PITCH_LOCAL_Y = 0.612
-const TURRET_MODEL_FORWARD_OFFSET_DEG = 0
+const TURRET_MODEL_FORWARD_OFFSET_DEG = 270
 export interface TurretNode {
   index: number
   type: TurretKind
@@ -44,8 +44,8 @@ export interface ArenaRefs {
 }
 
 function turretYaw(position: Vector3): number {
-  // The rig's barrel is authored along local +Z. atan2(dx, dz) rotates +Z
-  // toward the boss; the offset is kept explicit for future model swaps.
+  // The rig's barrel is authored along local -X. The extra 270-degree offset
+  // applies the requested 180-degree horizontal flip from the previous facing.
   const baseYaw = (Math.atan2(BOSS_POSITION.x - position.x, BOSS_POSITION.z - position.z) * 180) / Math.PI
   return baseYaw + TURRET_MODEL_FORWARD_OFFSET_DEG
 }
@@ -234,6 +234,31 @@ export function buildOrbitalArena(): ArenaRefs {
       roughness: 0.05
     })
   }
+
+  // Invisible limbo cage: tall physical walls plus a ceiling keep the player
+  // inside the balcony until the limbo timer expires and the scene teleports
+  // them back to the arena.
+  const cageHeight = 7
+  const cageHalf = 2.05
+  const cageWallY = 0.15 + cageHeight / 2
+  const cageWalls = [
+    { pos: Vector3.create(0, cageWallY, -cageHalf), scale: Vector3.create(4.4, cageHeight, 0.25) },
+    { pos: Vector3.create(0, cageWallY, cageHalf), scale: Vector3.create(4.4, cageHeight, 0.25) },
+    { pos: Vector3.create(-cageHalf, cageWallY, 0), scale: Vector3.create(0.25, cageHeight, 4.4) },
+    { pos: Vector3.create(cageHalf, cageWallY, 0), scale: Vector3.create(0.25, cageHeight, 4.4) }
+  ]
+  for (const wall of cageWalls) {
+    const entity = engine.addEntity()
+    Transform.create(entity, { parent: limboRoot, position: wall.pos, scale: wall.scale })
+    MeshCollider.setBox(entity, ColliderLayer.CL_PHYSICS)
+  }
+  const cageCeiling = engine.addEntity()
+  Transform.create(cageCeiling, {
+    parent: limboRoot,
+    position: Vector3.create(0, 0.15 + cageHeight, 0),
+    scale: Vector3.create(4.4, 0.25, 4.4)
+  })
+  MeshCollider.setBox(cageCeiling, ColliderLayer.CL_PHYSICS)
 
   return { bossRoot, shieldPivot, turrets }
 }

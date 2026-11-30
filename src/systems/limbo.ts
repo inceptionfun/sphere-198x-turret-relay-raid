@@ -1,5 +1,6 @@
 import { movePlayerTo } from '~system/RestrictedActions'
 import { engine, Transform } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
@@ -9,6 +10,7 @@ import { playerSync } from './playerSync'
 import { raidTelemetry } from '../telemetry/raidTelemetry'
 
 class LimboController {
+  private nextBoundsCorrectionAt = 0
   applyDamage(damage: number): void {
     if (session.localPlayerDown) return
     session.localPlayerHealth = Math.max(0, session.localPlayerHealth - damage)
@@ -48,6 +50,29 @@ class LimboController {
     }
   }
 
+  private keepInsideLimbo(): void {
+    const now = Date.now()
+    if (now < this.nextBoundsCorrectionAt) return
+
+    const player = Transform.getOrNull(engine.PlayerEntity)
+    if (!player) return
+
+    const center = SceneLayout.limboTowerPosition
+    const p = player.position
+    const escaped =
+      Math.abs(p.x - center.x) > 1.9 ||
+      Math.abs(p.z - center.z) > 1.9 ||
+      p.y < center.y - 0.5 ||
+      p.y > center.y + 7.0
+
+    if (!escaped) return
+    this.nextBoundsCorrectionAt = now + 500
+    void movePlayerTo({
+      newRelativePosition: Vector3.create(center.x, center.y + 0.2, center.z),
+      cameraTarget: SceneLayout.bossPosition,
+      duration: 0.1
+    })
+  }
   private revive(): void {
     session.localPlayerDown = false
     session.localPlayerHealth = session.localPlayerMaxHealth

@@ -7,21 +7,21 @@ export function setupSkybox(): void {
   Skybox.createOrReplace(engine.RootEntity, {
     skyboxTexture: 'assets/textures/skybox_planet_stars.jpg',
     skyColors: {
-      zenith: constant(Color4.create(0.02, 0.03, 0.08, 1)),
-      horizon: constant(Color4.create(0.05, 0.12, 0.22, 1)),
-      nadir: constant(Color4.create(0.01, 0.02, 0.04, 1))
+      zenith: constant(Color4.create(0.026, 0.039, 0.104, 1)),
+      horizon: constant(Color4.create(0.065, 0.156, 0.286, 1)),
+      nadir: constant(Color4.create(0.013, 0.026, 0.052, 1))
     }
   })
 
   Sun.createOrReplace(engine.RootEntity, {
     color: constant(Color4.create(1, 0.75, 0.55, 1)),
-    intensity: 0.5,
+    intensity: 0.65,
     visible: false,
     direction: Vector3.create(-1, -1, 0)
   })
 
   EnvironmentFog.createOrReplace(engine.RootEntity, {
-    color: constant(Color4.create(0.03, 0.06, 0.12, 1)),
-    density: 0.0008
+    color: constant(Color4.create(0.039, 0.078, 0.156, 1)),
+    density: 0.0005
   })
 }

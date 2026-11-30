@@ -136,7 +136,8 @@ class TurretManager {
     t.recoilToken += 1
     const token = t.recoilToken
     const home = t.recoilHome
-    const kickback = Vector3.create(home.x, home.y, home.z - 0.06)
+    // Barrel points along local -X, so recoil travels toward local +X.
+    const kickback = Vector3.create(home.x + 0.06, home.y, home.z)
 
     Tween.setMove(t.recoilEntity, home, kickback, 45, EasingFunction.EF_EASEOUTQUAD)
     utils.timers.setTimeout(() => {
