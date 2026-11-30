@@ -136,7 +136,6 @@
 - [ ] Full server-side run validation / anti-cheat backend
 - [ ] Replace localhost telemetry ingest with a public HTTPS endpoint
 - [ ] Mobile performance pass
-- [x] Deploy to World `elonmuskito713.dcl.eth`
 - [ ] Add Explorer regression results to `docs/PLAYTEST.md`
 
 ## Known Limitations
