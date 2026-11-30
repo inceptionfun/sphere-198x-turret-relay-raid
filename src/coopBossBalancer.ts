@@ -1,6 +1,7 @@
 import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
 import { ARENA_CENTER } from './arenaBuilder'
 import { playerSync } from './systems/playerSync'
+import { getBossAttackIntervalScale, getBossEffectiveHpScale, getCoopDamageMultiplier } from './gameplay/coopScaling'
 
 export interface PlayerDeckMember {
   id: string
@@ -119,13 +120,13 @@ export class CoopBossBalancer {
     }
 
     const limboCount = playerSync.countPlayersInLimbo()
-    const active = humans + (this.npcBotActive ? 1 : 0) - limboCount
+    // The NPC relay bot is a test helper and must not affect difficulty scaling.
+    const active = humans - limboCount
     return Math.max(1, active)
   }
 
   public getDamageMultiplier(): number {
-    const n = this.getActiveDeckPlayersCount()
-    return 1 / (1 + 0.6 * (n - 1))
+    return getCoopDamageMultiplier(this.getActiveDeckPlayersCount())
   }
 
   public getSnapshot(): CoopBalanceSnapshot {
@@ -137,14 +138,14 @@ export class CoopBossBalancer {
       }
     }
 
-    const bossAttackIntervalScale = Math.max(0.72, 1 - 0.08 * (activeDeckPlayers - 1))
+    const bossAttackIntervalScale = getBossAttackIntervalScale(activeDeckPlayers)
 
     return {
       totalTrackedPlayers: this.members.size,
       activeDeckPlayers,
       limboPlayersCount,
       damageMultiplier: this.getDamageMultiplier(),
-      bossEffectiveHpScale: 1 + 0.6 * (activeDeckPlayers - 1),
+      bossEffectiveHpScale: getBossEffectiveHpScale(activeDeckPlayers),
       bossAttackIntervalScale
     }
   }

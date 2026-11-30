@@ -494,7 +494,7 @@
                 "position": {
                   "x": {
                     "$case": "single",
-                    "value": 18.5
+                    "value": 26.2
                   },
                   "y": {
                     "$case": "single",
@@ -502,13 +502,13 @@
                   },
                   "z": {
                     "$case": "single",
-                    "value": 6.5
+                    "value": 19.1
                   }
                 },
                 "cameraTarget": {
-                  "x": 16,
-                  "y": 7.6,
-                  "z": 16
+                  "x": 27.05,
+                  "y": 3.8,
+                  "z": 21.15
                 }
               }
             ],

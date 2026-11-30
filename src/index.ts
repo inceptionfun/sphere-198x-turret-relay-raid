@@ -1,4 +1,4 @@
-import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
+import { CameraMode, CameraType, engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
 import { audio } from './audioManager'
 import { TELEMETRY_CONFIG } from './networkConfig'
 import { raidTelemetry } from './telemetry/raidTelemetry'
@@ -7,13 +7,11 @@ import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
-import { updateCameraMode } from './systems/cameraMode'
 import { combatZone } from './systems/combatZone'
 import { combatAuthority } from './systems/combatAuthority'
 import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
-import { missionStartSystem } from './systems/missionStart'
 import { npcBotSystem } from './systems/npcBotSystem'
 import { playerSync } from './systems/playerSync'
 import { roundStateSync } from './systems/roundStateSync'
@@ -28,6 +26,7 @@ let debugToggleAt = 0
 export function main(): void {
   session.syncLocalIdentity()
   raidTelemetry.init(TELEMETRY_CONFIG)
+  CameraMode.createOrReplace(engine.RootEntity, { mode: CameraType.CT_FIRST_PERSON })
   setupSkybox()
   playerSync.init(session.localPlayerId)
   const arenaRefs = buildOrbitalArena()
@@ -44,13 +43,11 @@ export function main(): void {
   gameLoop.bindNetworkEvents()
   startPreloader()
   setupUi()
-  missionStartSystem.init()
   gameLoop.start()
 
   engine.addSystem(
     (dt: number) => {
       session.syncLocalIdentity()
-      updateCameraMode()
       playerSync.refreshLocalIdentity(session.localPlayerId)
       handleDebugToggle()
       gameLoop.update(dt)
@@ -66,7 +63,6 @@ export function main(): void {
       limbo.update(dt)
       combatZone.update()
       updatePreloader(dt)
-      missionStartSystem.update()
     },
     1,
     'sphere-198x-systems'

@@ -1,4 +1,5 @@
 import { Vector3 } from '@dcl/sdk/math'
+import { getCoopDamageMultiplier } from './gameplay/coopScaling'
 
 // Orbital defense platform, 2x2 parcels (32m x 32m), deck top at Y = 2.
 // Ring deck GLB is scaled by RADIAL_SCALE = 2 in orbitalArena.ts.
@@ -191,6 +192,5 @@ export const defaultTuning: TuningConfig = {
 export const tuning: TuningConfig = { ...defaultTuning }
 
 export function getDamageScale(playerCount: number): number {
-  const n = Math.max(1, playerCount)
-  return 1 / (1 + tuning.turretDamageScaleJip * (n - 1))
+  return getCoopDamageMultiplier(playerCount, tuning.turretDamageScaleJip)
 }

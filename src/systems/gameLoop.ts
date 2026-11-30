@@ -77,24 +77,13 @@ class GameLoop {
     })
     syncEntity(this.matchEntity, [MatchState.componentId], MatchSyncIds.MATCH_STATE)
     this.publishEligibleAt = Date.now() + networkSyncConfig.matchStateAdoptionGraceMs
+
+    this.begin()
   }
 
-  startMission(): void {
-    if (session.phase !== 'idle') return
-    if (session.isHost) {
-      this.begin()
-      return
-    }
-    networkBus.emit(NetworkEvent.MISSION_START, {})
-    session.setWarning('MISSION START REQUESTED', 2)
-  }
   bindNetworkEvents(): void {
     if (this.networkBound) return
     this.networkBound = true
-
-    networkBus.on(NetworkEvent.MISSION_START, () => {
-      if (session.isHost) this.startMission()
-    })
 
     events.bossHealthDepleted.on(() => {
       if (session.phase === 'running') this.end('victory')

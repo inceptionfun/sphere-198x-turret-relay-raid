@@ -17,11 +17,15 @@
 - [x] Mortar telegraph radius aligned with the 3 m damage radius
 - [x] Laser damage validated in both X and Z within configurable width/thickness
 - [x] `bossAttackIntervalScale` applied to mortar, laser and drone intervals
+- [x] Continuous invisible physics containment wall around the combat ring
+- [x] Display console + pedestal colliders
+- [x] First-person camera enabled by default
 - [x] Hard outer combat-zone boundary teleports the local player back to the ring
 - [x] Limbo cage walls + ceiling and bounds-correction fallback
 - [x] 60 s Spectral Limbo penalty with visible countdown and redeploy
 - [x] Victory/defeat result screens and match restart
 - [x] Scene brightness increased by ~30%: sun `0.5 -> 0.65`, sky/fog colors `+30%`, fog density `0.0008 -> 0.0005`
+- [x] Mission starts automatically on scene load; idle START MISSION gate removed
 - [x] Custom in-scene preloader using `images/scene-thumbnail.jpg`
 
 ### Turrets
@@ -45,7 +49,8 @@
 - [x] Shield EMP disable synced via `shieldDisabledUntil`
 - [x] Per-player limbo state synced via `sphere198x::PlayerState`
 - [x] NPC relay bot `RELAY-BOT (NPC)` for co-op testing
-- [x] Co-op player count uses real players + NPC bot - Limbo players
+- [x] Co-op player count uses real human players minus Limbo players; NPC bot excluded from difficulty scaling
+- [x] Dynamic boss max HP scaling with `H(N) = 1 + 0.6 * (N - 1)`; current HP percentage preserved on join/leave
 - [x] Deterministic host election from `PlayerIdentityData`
 - [x] Shield angle synced at 10 Hz with smooth remote correction
 - [x] Shared `sphere198x::MatchState` for phase, start time and match id
@@ -70,7 +75,7 @@
 - [x] Boss AI pending timers cleared on reset/end
 - [x] Full local match reset for turrets, heat, AI, drones, Limbo, HUD and audio
 - [x] Pure gameplay modules for boss HP, match lifecycle and turret runtime
-- [x] Node unit tests and `npm test` script (`20/20` passing)
+- [x] Node unit tests and `npm test` script (`24/24` passing)
 - [x] `npm run build` and SDK 7 type checker pass
 
 ### Audio and presentation
@@ -114,6 +119,7 @@
 - [ ] Two-client MessageBus playtest: switch/fire/hit/phase/hazard/late-join
 - [ ] Validate host migration and late-join under real network latency
 - [ ] Verify `sync_mismatch` with a deliberately induced client desync
+- [ ] Manually validate mid-mission player join and dynamic boss HP rescale
 - [ ] Tune remote visual update rate and match-state adoption window
 
 ## Next  P0 validation
@@ -142,7 +148,6 @@
 - Boss HP and shield breaks are validated by the elected host, not a remote server; a malicious host can forge results.
 - Turret heat gameplay is still client-local; synced heat drives visual consistency only.
 - Drone positions are approximate on remote clients because they are spawned from hazard events rather than synced entities.
-- `bossEffectiveHpScale` is exposed in `CoopBalanceSnapshot` but not applied to the fixed 6000 HP boss yet.
 - Limbo timestamp sync assumes reasonably synchronized client clocks.
 - Match state is host-published; simultaneous first joins and host migration still need a real two-client playtest.
 - Telemetry token `dev-token` is not a secret and localhost ingest is development-only.

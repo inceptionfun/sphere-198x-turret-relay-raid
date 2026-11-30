@@ -29,6 +29,8 @@ https://decentraland.org/jump?realm=elonmuskito713.dcl.eth
 
 ## Controls
 
+- Mission starts automatically when the scene loads; there is no idle lobby gate
+- Default camera is first person
 - `E` - interact with nearest turret / switch turret
 - Active turrets fire automatically at the boss
 - `F4` - debug panel
@@ -65,8 +67,10 @@ Let:
 
 ```text
 N = active players on deck
-  = human players + NPC relay bot - players currently in Limbo
+  = human players - players currently in Limbo
   = max(1, calculated value)
+
+NPC relay bots are intentionally excluded from difficulty scaling.
 ```
 
 **Turret damage multiplier** (applied to turret damage):
@@ -95,7 +99,7 @@ A(N) = max(0.72, 1 - 0.08 * (N - 1))
 | 3 | 0.84 |
 | 4 | 0.76 |
 
-**Effective boss HP scale** (exposed in `CoopBalanceSnapshot` for balance tooling; not applied to the current fixed 6000 HP boss):
+**Effective boss HP scale** (applied dynamically to boss max HP; current HP percentage is preserved when the active player count changes):
 
 ```text
 H(N) = 1 + 0.6 * (N - 1)
@@ -103,7 +107,7 @@ H(N) = 1 + 0.6 * (N - 1)
 
 ### Core combat values
 
-- Boss HP: `6000`
+- Boss base HP: `6000`; scaled HP uses `H(N)` from the formula above
 - Boss phases: phase 2 at `65%`, phase 3 at `30%`
 - Turret heat: max `100`, heat rate `100 / 4.5` per second, cooling `18` per second
 - Overheat recovery: `6 s`
@@ -158,7 +162,7 @@ H(N) = 1 + 0.6 * (N - 1)
 - [x] Audio cue balancing, cooldowns, concurrency cap and reset cleanup.
 - [x] Looping 8-bit battle music.
 - [x] Startup preloader with scene preview.
-- [x] Pure gameplay modules and 20 automated unit tests.
+- [x] Pure gameplay modules and 24 automated unit tests.
 - [x] Raid telemetry and local MCP ingest hooks.
 - [x] Telemetry events for players, turrets, boss, Limbo and round lifecycle.
 - [x] `docs/TELEMETRY.md`, `docs/PLAYTEST.md`, `docs/SPRINT1_REPORT.md`.

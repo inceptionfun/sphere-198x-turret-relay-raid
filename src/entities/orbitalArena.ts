@@ -93,8 +93,9 @@ export function buildOrbitalArena(): ArenaRefs {
   // Non-floor platform props from the deck GLB: radar consoles, tower posts,
   // lower tower beams and the tower platform. The deck floor itself is covered
   // by the ring segment colliders below.
-  addStaticBoxCollider(deckLocalToWorld(5.62, 0.675, 2.62), Vector3.create(1.64, 2.7, 1.92))
-  addStaticBoxCollider(deckLocalToWorld(-5.62, 0.675, -2.62), Vector3.create(1.64, 2.7, 1.92))
+  // Display consoles + their pedestals: two solid props the player must not walk through.
+  addStaticBoxCollider(deckLocalToWorld(5.62, 0.75, 2.62), Vector3.create(1.8, 2.9, 2.1))
+  addStaticBoxCollider(deckLocalToWorld(-5.62, 0.75, -2.62), Vector3.create(1.8, 2.9, 2.1))
 
   addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, 1.1), Vector3.create(0.32, 19.0, 0.32))
   addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, -1.1), Vector3.create(0.32, 19.0, 0.32))
@@ -179,6 +180,27 @@ export function buildOrbitalArena(): ArenaRefs {
     MeshCollider.setBox(outerRail, ColliderLayer.CL_PHYSICS)
   }
 
+  // Continuous invisible containment wall around the combat ring. The existing
+  // rails are decorative and can be jumped over; this taller segmented wall is
+  // the physical guarantee that a player cannot leave the arena during a run.
+  const containmentSegments = 32
+  const containmentRadius = outerRadius + 0.15
+  const containmentHeight = 6
+  const containmentLength = (2 * Math.PI * containmentRadius) / containmentSegments + 0.25
+  for (let i = 0; i < containmentSegments; i++) {
+    const angle = (i / containmentSegments) * Math.PI * 2
+    const wall = engine.addEntity()
+    Transform.create(wall, {
+      position: Vector3.create(
+        PLATFORM_CENTER.x + Math.sin(angle) * containmentRadius,
+        PLATFORM_CENTER.y + containmentHeight / 2,
+        PLATFORM_CENTER.z + Math.cos(angle) * containmentRadius
+      ),
+      rotation: Quaternion.fromEulerDegrees(0, (angle * 180) / Math.PI, 0),
+      scale: Vector3.create(containmentLength, containmentHeight, 0.35)
+    })
+    MeshCollider.setBox(wall, ColliderLayer.CL_PHYSICS)
+  }
   // Invisible skybox boundary walls: keep players inside the 2x2 scene.
   const boundaryWalls = [
     { pos: Vector3.create(16, 4, 0.2), scale: Vector3.create(32, 8, 0.4) },

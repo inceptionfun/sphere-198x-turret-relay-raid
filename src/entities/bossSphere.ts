@@ -9,6 +9,8 @@ import { networkBus } from '../core/networkBus'
 import { applyBossDamage } from '../gameplay/bossHealth'
 import { limbo } from '../systems/limbo'
 import { playerSync } from '../systems/playerSync'
+import { coopBossBalancer } from '../coopBossBalancer'
+import { getScaledBossMaxHp } from '../gameplay/coopScaling'
 import { raidTelemetry } from '../telemetry/raidTelemetry'
 import { session } from '../state/session'
 import { ArenaRefs, RADIAL_SCALE } from './orbitalArena'
@@ -46,6 +48,7 @@ class BossSphere {
   private lastShieldSyncAt = 0
   private lastAuthorityId = ''
   private lastObservedPhase = 1
+  private lastScaledPlayerCount = 0
   private deathState: 'alive' | 'complete' = 'alive'
 
   get hp(): number {
@@ -102,6 +105,8 @@ class BossSphere {
   update(dt: number): void {
     if (this.deathState === 'complete' || this.hp <= 0) return
     if (session.phase !== 'running') return
+
+    if (session.isHost && this.stateEntity) this.syncCoopBossHp()
 
     this.phase =
       this.hp / this.maxHp <= tuning.phase3HpPercent
@@ -179,6 +184,20 @@ class BossSphere {
     }
   }
 
+  private syncCoopBossHp(): void {
+    const playerCount = coopBossBalancer.getActiveDeckPlayersCount()
+    if (playerCount === this.lastScaledPlayerCount) return
+
+    const current = BossState.get(this.stateEntity)
+    const ratio = current.maxHp > 0 ? current.hp / current.maxHp : 1
+    const targetMaxHp = getScaledBossMaxHp(tuning.bossHp, playerCount)
+    this.lastScaledPlayerCount = playerCount
+    if (Math.abs(current.maxHp - targetMaxHp) < 0.01) return
+
+    const state = BossState.getMutable(this.stateEntity)
+    state.maxHp = targetMaxHp
+    state.hp = Math.max(0, targetMaxHp * ratio)
+  }
   isShieldUp(turretAngleDeg: number): boolean {
     if (this.hp <= 0 || !this.stateEntity) return false
     if (Date.now() < BossState.get(this.stateEntity).shieldDisabledUntil) return false
@@ -237,6 +256,7 @@ class BossSphere {
     this.lastShieldSyncAt = 0
     this.lastAuthorityId = ''
     this.lastObservedPhase = 1
+    this.lastScaledPlayerCount = 0
     this.deathState = 'alive'
     if (this.entity) {
       const t = Transform.getMutable(this.entity)
