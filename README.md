@@ -4,6 +4,16 @@ GAME OVER 2026 Game Jam - Decentraland SDK 7 co-op boss raid.
 
 Five-minute turret relay raid against the Core Leviathan: sprint between eight colour-coded turrets, manage heat, break the rotating Aegis Arc with EMP, burn the hull with Plasma, clear drones with Flak, and finish with the Railgun.
 
+## Play MVP
+
+Decentraland World: [elonmuskito713.dcl.eth](https://decentraland.org/jump?realm=elonmuskito713.dcl.eth)
+
+Direct jump link:
+
+```text
+https://decentraland.org/jump?realm=elonmuskito713.dcl.eth
+```
+
 ![SPHERE-198X concept turnaround](assets/reference/turnaround_d7653b6c.webp)
 
 ![SPHERE-198X in-world preview](images/scene-thumbnail.jpg)
