@@ -5,7 +5,10 @@ import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
 import { gameLoop } from '../systems/gameLoop'
+import { roundStateSync } from '../systems/roundStateSync'
 import { playerSync } from '../systems/playerSync'
+import { preloaderUi } from './preloader'
+import { networkBus } from '../core/networkBus'
 
 export const hudState = { debugOpen: false }
 
@@ -30,8 +33,11 @@ function uiComponent() {
   const elapsed = session.sessionStartedAt > 0 ? (Date.now() - session.sessionStartedAt) / 1000 : 999
   const squad = playerSync.getPlayerStates()
   const now = Date.now()
+  const netStats = networkBus.getStats()
+  const roundSyncCount = roundStateSync.getReceivedCount()
 
   return [
+    preloaderUi(),
     <UiEntity
       key="hud"
       uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { top: 12, right: 12 }, width: 320 }}
@@ -129,6 +135,7 @@ function uiComponent() {
       >
         <Label value="DEBUG TUNING" fontSize={12} color={Color4.Yellow()} />
         <Label value={`SYNC: ${session.isHost ? 'HOST' : 'CLIENT'}  HOST ${session.hostPlayerId.slice(-6)} SHIELD ${Math.round(bossSphere.shieldAngle)} DEG`} fontSize={10} color={Color4.White()} />
+        <Label value={`NET TX ${netStats.sent} RX ${netStats.received} DROP ${netStats.rejected} THR ${netStats.throttled} SEQ ${netStats.lastSeq} ROUND ${roundSyncCount}`} fontSize={9} color={Color4.create(0.6, 0.9, 1, 1)} />
         <UiEntity uiTransform={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
           <Label value={`HEAT RATE ${tuning.turretHeatRatePerSec.toFixed(1)}/s`} fontSize={10} color={Color4.White()} />
           <UiEntity uiTransform={{ width: 60, height: 18 }} uiBackground={{ color: Color4.Gray() }} onMouseDown={() => { tuning.turretHeatRatePerSec = Math.max(5, tuning.turretHeatRatePerSec - 2) }}>

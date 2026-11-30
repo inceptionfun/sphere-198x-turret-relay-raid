@@ -13,5 +13,17 @@ export const networkSyncConfig = {
 
   matchStateAdoptionGraceMs: 500,
 
-  maxDamagePerUpdate: 5000
+  maxDamagePerUpdate: 5000,
+
+  eventBus: {
+    turretFireIntervalMs: 75,
+    turretSwitchIntervalMs: 150,
+    bossHitIntervalMs: 50,
+    bossPhaseIntervalMs: 250,
+    audioSfxIntervalMs: 100,
+    hazardAlertIntervalMs: 200,
+    roundStateIntervalMs: 1000,
+    maxEventsPerSecond: 40,
+    dedupeWindowMs: 60000
+  }
 } as const

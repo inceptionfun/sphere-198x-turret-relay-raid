@@ -1,11 +1,13 @@
 import { movePlayerTo } from '~system/RestrictedActions'
 import { engine, Entity, Schemas } from '@dcl/sdk/ecs'
 import { syncEntity } from '@dcl/sdk/network'
+import { Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
 import { networkSyncConfig } from '../networkConfig'
 import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
-import { events } from '../core/events'
+import { events, NetworkEvent } from '../core/events'
+import { networkBus } from '../core/networkBus'
 import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
@@ -75,6 +77,19 @@ class GameLoop {
     this.begin()
   }
 
+  bindNetworkEvents(): void {
+    networkBus.on(NetworkEvent.AUDIO_SFX, (event) => {
+      if (session.isHost) return
+      const position = event.x !== undefined && event.y !== undefined && event.z !== undefined
+        ? Vector3.create(event.x, event.y, event.z)
+        : SceneLayout.bossPosition
+      audio.playCue(event.cue, position, event.volume ?? 1)
+      if (event.cue === 'victory_explosion') {
+        spawnCascadeExplosions(position)
+        spawnFireworks(position)
+      }
+    })
+  }
   update(dt: number): void {
     this.syncSharedState()
     session.clearWarningIfExpired()
@@ -199,18 +214,27 @@ class GameLoop {
   private end(result: 'victory' | 'defeat'): void {
     if (session.phase !== 'running') return
     session.phase = result
+    const bossPosition = bossSphere.getExplosionPosition()
 
     if (result === 'victory') {
-      audio.playCue('victory_explosion')
+      audio.playCue('victory_explosion', bossPosition)
       events.bossDefeated.emit({ timeLeft: session.timeLeftSeconds })
-      const explosionPosition = bossSphere.getExplosionPosition()
-      spawnCascadeExplosions(explosionPosition)
-      spawnFireworks(explosionPosition)
+      spawnCascadeExplosions(bossPosition)
+      spawnFireworks(bossPosition)
     } else {
-      audio.playCue('hazard_warning')
+      audio.playCue('hazard_warning', bossPosition)
     }
 
-    if (session.isHost) this.publishMatchState(this.lastMatchId || Date.now())
+    if (session.isHost) {
+      networkBus.emit(NetworkEvent.AUDIO_SFX, {
+        cue: result === 'victory' ? 'victory_explosion' : 'hazard_warning',
+        x: bossPosition.x,
+        y: bossPosition.y,
+        z: bossPosition.z,
+        volume: 1
+      })
+      this.publishMatchState(this.lastMatchId || Date.now())
+    }
   }
 }
 

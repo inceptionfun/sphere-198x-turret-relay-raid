@@ -3,7 +3,8 @@ import * as utils from '@dcl-sdk/utils'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
-import { events } from '../core/events'
+import { events, NetworkEvent } from '../core/events'
+import { networkBus } from '../core/networkBus'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
@@ -50,6 +51,12 @@ class BossAI {
     })
   }
 
+  bindNetworkEvents(): void {
+    networkBus.on(NetworkEvent.HAZARD_ALERT, (event) => {
+      if (session.isHost) return
+      this.handleRemoteHazard(event)
+    })
+  }
   reset(): void {
     this.nextMortarAt = 0
     this.nextDroneWaveAt = 0
@@ -72,8 +79,53 @@ class BossAI {
     this.updateDrones(now)
   }
 
+  private handleRemoteHazard(event: {
+    kind: 'mortar' | 'laser' | 'drones'
+    cue: string
+    warning: string
+    duration: number
+    x?: number
+    y?: number
+    z?: number
+    damage?: number
+  }): void {
+    const position = event.x !== undefined
+      ? Vector3.create(event.x, event.y ?? 1.05, event.z ?? SceneLayout.platformCenter.z)
+      : undefined
+
+    session.setWarning(event.warning, event.duration)
+    audio.play(event.cue, { position, volume: 1.05, cooldown: 0.5 })
+
+    if (event.kind === 'mortar' && position) {
+      const warnEntity = this.warningEntity
+      Transform.getMutable(warnEntity).position = position
+      Transform.getMutable(warnEntity).scale = Vector3.create(4, 0.2, 4)
+      utils.timers.setTimeout(() => {
+        Transform.getMutable(warnEntity).scale = Vector3.Zero()
+        events.mortarImpact.emit({ position })
+        audio.play('mortar_impact', { position, cooldown: 0.25 })
+        const player = Transform.get(engine.PlayerEntity)
+        if (Vector3.distanceSquared(player.position, position) <= 9) {
+          limbo.applyDamage(event.damage ?? tuning.mortarDamage)
+        }
+      }, event.duration * 1000)
+      return
+    }
+
+    if (event.kind === 'laser') {
+      this.laserStartedAt = Date.now()
+      this.laserActiveUntil = this.laserStartedAt + 2000
+      this.nextLaserDamageAt = 0
+      return
+    }
+
+    if (event.kind === 'drones') {
+      droneSystem.spawnWave(6)
+      bossSphere.droneCount = droneSystem.getActiveCount()
+    }
+  }
   private updateMortar(now: number): void {
-    if (now < this.nextMortarAt) return
+    if (!session.isHost || now < this.nextMortarAt) return
     this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000
 
     const mostActive = turretManager.getMostActiveIndex()
@@ -83,6 +135,16 @@ class BossAI {
     events.mortarWarning.emit({ position, duration: tuning.mortarWarningSeconds })
     session.setWarning('MORTAR STRIKE - MOVE!', tuning.mortarWarningSeconds)
     audio.playCue('hazard_warning')
+    networkBus.emit(NetworkEvent.HAZARD_ALERT, {
+      kind: 'mortar',
+      cue: 'hazard_warning',
+      warning: 'MORTAR STRIKE - MOVE!',
+      duration: tuning.mortarWarningSeconds,
+      x: position.x,
+      y: position.y,
+      z: position.z,
+      damage: tuning.mortarDamage
+    })
 
     const warnEntity = this.warningEntity
     Transform.getMutable(warnEntity).position = position
@@ -100,20 +162,26 @@ class BossAI {
   }
 
   private updateLaserSweep(now: number): void {
-    if (bossSphere.phase >= 2 && now >= this.nextLaserAt) {
+    if (session.isHost && bossSphere.phase >= 2 && now >= this.nextLaserAt) {
       this.laserStartedAt = now
       this.laserActiveUntil = now + 2000
       this.nextLaserAt = now + 8000
       this.nextLaserDamageAt = 0
       session.setWarning('LASER SWEEP ACROSS DECK!', 2)
       audio.playCue('hazard_warning')
+      networkBus.emit(NetworkEvent.HAZARD_ALERT, {
+        kind: 'laser',
+        cue: 'hazard_warning',
+        warning: 'LASER SWEEP ACROSS DECK!',
+        duration: 2
+      })
     }
 
     const laserTransform = Transform.getMutable(this.laserEntity)
     if (now < this.laserActiveUntil) {
       const t = Math.min(1, Math.max(0, (now - this.laserStartedAt) / 2000))
       const zStart = SceneLayout.platformCenter.z - 11
-        const z = zStart + t * 22
+      const z = zStart + t * 22
       laserTransform.position = Vector3.create(SceneLayout.platformCenter.x, 1.05, z)
       laserTransform.scale = Vector3.create(15, 0.4, 0.6)
 
@@ -128,12 +196,18 @@ class BossAI {
   }
 
   private updateDrones(now: number): void {
-    if (bossSphere.phase < 2 || now < this.nextDroneWaveAt) return
+    if (!session.isHost || bossSphere.phase < 2 || now < this.nextDroneWaveAt) return
     this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000
     droneSystem.spawnWave(6)
     bossSphere.droneCount = droneSystem.getActiveCount()
     session.setWarning('SEEKER DRONES - USE GREEN FLAK!', 2)
     audio.playCue('hazard_warning')
+    networkBus.emit(NetworkEvent.HAZARD_ALERT, {
+      kind: 'drones',
+      cue: 'hazard_warning',
+      warning: 'SEEKER DRONES - USE GREEN FLAK!',
+      duration: 2
+    })
   }
 }
 

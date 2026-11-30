@@ -28,9 +28,16 @@
 - [x] New-host shield alignment before authority takeover
 - [x] Two-client playtest checklist in `docs/PLAYTEST.md`
 - [x] Hard outer combat-zone boundary teleports the local player back to the ring during a running match
+- [x] Typed MessageBus protocol: TURRET_SWITCH, TURRET_FIRE, BOSS_HIT, BOSS_PHASE_CHANGE, ROUND_STATE_SYNC, AUDIO_SFX, HAZARD_ALERT
+- [x] MessageBus wrapper with seq/timestamp/senderId, self-echo filtering, dedupe and rate limits
+- [x] Remote turret switch/fire and boss-hit VFX/SFX
+- [x] Host-driven boss phase warnings and hazard alerts for remote clients
+- [x] Round-state snapshot broadcast for late join/reconnect
+- [x] Network debug counters in HUD
+- [x] Generated 8-bit background battle loop with looped playback
 
 ## In Progress
-- [ ] Multiplayer playtest with 2 real clients + NPC bot
+- [ ] Two-client MessageBus playtest: switch/fire/hit/phase/hazard/late-join
 - [ ] Validate host migration and late-join under real network latency
 - [ ] Tune remote visual update rate and match-state adoption window
 

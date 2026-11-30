@@ -50,11 +50,16 @@ const CUE_COOLDOWNS: Record<string, number> = {
   victory_explosion: 0
 }
 
+const MUSIC_PATHS: Record<string, string> = {
+  battle: 'assets/audio/battle_8bit_loop.wav'
+}
+
 const MAX_CONCURRENT_CUES = 24
 
 export class AudioManager {
   private lastPlayedAt = new Map<string, number>()
   private activeCues = new Set<Entity>()
+  private musicEntity?: Entity
 
   playCue(name: string, position?: Vector3, volumeMultiplier = 1): void {
     if (this.activeCues.size >= MAX_CONCURRENT_CUES) return
@@ -91,6 +96,28 @@ export class AudioManager {
     this.play('turret_fire', { position, cooldown: CUE_COOLDOWNS.turret_fire })
   }
 
+  startMusic(name = 'battle', volume = 0.32): void {
+    if (this.musicEntity) return
+    const clip = MUSIC_PATHS[name]
+    if (!clip) return
+
+    const entity = engine.addEntity()
+    Transform.create(entity, { position: Vector3.Zero() })
+    AudioSource.create(entity, {
+      audioClipUrl: clip,
+      playing: true,
+      loop: true,
+      volume,
+      global: true
+    })
+    this.musicEntity = entity
+  }
+
+  stopMusic(): void {
+    if (!this.musicEntity) return
+    engine.removeEntity(this.musicEntity)
+    this.musicEntity = undefined
+  }
   reset(): void {
     for (const entity of this.activeCues) {
       engine.removeEntity(entity)

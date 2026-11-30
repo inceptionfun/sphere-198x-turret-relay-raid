@@ -1,4 +1,5 @@
 import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
+import { audio } from './audioManager'
 import { buildOrbitalArena } from './arenaBuilder'
 import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
@@ -11,10 +12,12 @@ import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
 import { npcBotSystem } from './systems/npcBotSystem'
 import { playerSync } from './systems/playerSync'
+import { roundStateSync } from './systems/roundStateSync'
 import { setupSkybox } from './systems/skybox'
 import { turretSystem } from './systems/turretSystem'
 import { session } from './state/session'
 import { hudState, setupUi } from './ui/hud'
+import { startPreloader, updatePreloader } from './ui/preloader'
 
 let debugToggleAt = 0
 
@@ -26,8 +29,15 @@ export function main(): void {
   bossSphere.initFromArena(arenaRefs)
   turretManager.initFromArena(arenaRefs)
   turretSystem.bindPointerEvents()
+  turretSystem.bindNetworkEvents()
+  bossSphere.bindNetworkEvents()
+  roundStateSync.init()
+  audio.startMusic()
   npcBotSystem.init()
   bossAI.init()
+  bossAI.bindNetworkEvents()
+  gameLoop.bindNetworkEvents()
+  startPreloader()
   setupUi()
   gameLoop.start()
 
@@ -37,6 +47,7 @@ export function main(): void {
       playerSync.refreshLocalIdentity(session.localPlayerId)
       handleDebugToggle()
       gameLoop.update(dt)
+      roundStateSync.update()
       turretSystem.update(dt)
       bossAI.update(dt)
       droneSystem.update(dt)
@@ -47,6 +58,7 @@ export function main(): void {
       turretManager.update(dt)
       limbo.update(dt)
       combatZone.update()
+      updatePreloader(dt)
     },
     1,
     'sphere-198x-systems'

@@ -54,6 +54,10 @@ npm run build
 - [x] Centralized network intervals plus deterministic identity/host resolution from `PlayerIdentityData`.
 - [x] Host migration aligns to the last shield angle before authority takeover.
 - [x] Two-client playtest checklist documented in `docs/PLAYTEST.md`.
+- [x] Typed MessageBus event protocol with seq/sender metadata, dedupe and rate limiting.
+- [x] Remote turret switch/fire, boss hit, phase change, hazard and audio events.
+- [x] Round-state sync snapshots and network debug counters in the HUD.
+- [x] Looping 8-bit battle music track.
 
 ## Backlog / Not implemented yet
 - [ ] Multiplayer playtest with 2 real clients + NPC bot.
@@ -66,7 +70,7 @@ npm run build
 src/
   index.ts                 main composition
   config.ts                layout, turret definitions, tuning
-  networkConfig.ts         shared network intervals and validation limits
+  networkConfig.ts         shared network intervals, event throttles and validation limits
   arenaBuilder.ts          re-export of the GLB arena builder
   entities/
     orbitalArena.ts        deck, boss, shield, turrets, limbo balcony
@@ -76,13 +80,15 @@ src/
     turretSystem.ts        click/E, firing, heat
     bossAI.ts              mortars, laser sweep, drone waves
     combatAuthority.ts     host-side boss damage / shield-break validation
+    roundStateSync.ts      periodic round snapshot and late-join correction
     playerSync.ts          per-player limbo, turret and combat request sync
     gameLoop.ts            timer, victory/defeat, reset
     limbo.ts               limbo penalty and redeploy
   core/
     vfx.ts                 projectiles, bursts, explosions, fireworks
     audio.ts               audio manager, cue cooldowns and cleanup
-    events.ts              event bus
+    events.ts              local emitters and typed MessageBus event contracts
+    networkBus.ts          MessageBus wrapper: seq, dedupe, throttling, stats
   state/
     session.ts             session phase, player HP, JIP scaling
   ui/

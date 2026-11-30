@@ -52,7 +52,20 @@ sync, combat authority, and match restart with two real clients plus the NPC bot
 - On victory/defeat, the host must be able to press `[ PLAY AGAIN ]`.
 - A non-host must see `[ WAITING FOR HOST ]` and no local reset should occur.
 
-### 8. Combat authority
+### 8. MessageBus events
+- Client A switches turret: Client B should see the switch burst and turret beacon update.
+- Client A fires: Client B should see the tracer and hear `turret_fire.mp3`.
+- Shield hit / hull hit should trigger the matching impact burst and SFX on both clients.
+- Boss phase change should show the same warning text and play one `hazard_warning.mp3` on both clients.
+- Host mortar/laser/drone alerts should appear on the remote client with matching HUD warning.
+- Debug HUD should show increasing `TX`/`RX` counters; self-echo events must not increment `RX`.
+
+### 9. Round-state snapshot
+- Join mid-match: after at most ~1 second the client should receive `ROUND_STATE_SYNC`.
+- `ROUND` counter in debug HUD should increase.
+- Timer correction must not jump the match by more than ~1.5 seconds.
+
+### 10. Combat authority
 - Confirm boss HP only changes after the host applies combat requests.
 - Fire from both clients and verify damage is not doubled.
 - Break the shield from a non-host client and verify the host publishes the disable.

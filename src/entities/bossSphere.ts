@@ -3,7 +3,9 @@ import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { syncEntity } from '@dcl/sdk/network'
 import { BOSS_POSITION, BOSS_RADIUS, tuning } from '../config'
 import { networkSyncConfig } from '../networkConfig'
-import { events } from '../core/events'
+import { audio } from '../audioManager'
+import { events, NetworkEvent } from '../core/events'
+import { networkBus } from '../core/networkBus'
 import { limbo } from '../systems/limbo'
 import { playerSync } from '../systems/playerSync'
 import { session } from '../state/session'
@@ -41,6 +43,7 @@ class BossSphere {
   droneCount = 0
   private lastShieldSyncAt = 0
   private lastAuthorityId = ''
+  private lastObservedPhase = 1
   private deathState: 'alive' | 'complete' = 'alive'
 
   get hp(): number {
@@ -76,6 +79,24 @@ class BossSphere {
     syncEntity(this.stateEntity, [BossState.componentId], BossSyncIds.BOSS_STATE)
   }
 
+  bindNetworkEvents(): void {
+    networkBus.on(NetworkEvent.BOSS_PHASE_CHANGE, (event) => {
+      this.applyPhaseChangeEffect(event.phase, event.weaponMode)
+    })
+  }
+
+  getSnapshot(): { hp: number; maxHp: number; shieldHp: number; phase: number; shieldDisabled: boolean } {
+    const disabled = this.stateEntity
+      ? Date.now() < BossState.get(this.stateEntity).shieldDisabledUntil
+      : false
+    return {
+      hp: this.hp,
+      maxHp: this.maxHp,
+      shieldHp: disabled ? 0 : 100,
+      phase: this.phase,
+      shieldDisabled: disabled
+    }
+  }
   update(dt: number): void {
     if (this.deathState === 'complete' || this.hp <= 0) return
 
@@ -86,6 +107,15 @@ class BossSphere {
           ? 2
           : 1
     this.coreExposed = this.phase === 3
+
+    if (this.phase !== this.lastObservedPhase) {
+      this.lastObservedPhase = this.phase
+      if (session.isHost) {
+        const weaponMode = this.weaponModeForPhase(this.phase)
+        this.applyPhaseChangeEffect(this.phase, weaponMode)
+        networkBus.emit(NetworkEvent.BOSS_PHASE_CHANGE, { phase: this.phase, weaponMode })
+      }
+    }
 
     const rotSpeed =
       this.phase >= 3
@@ -175,6 +205,16 @@ class BossSphere {
     }
   }
 
+  private weaponModeForPhase(phase: number): string {
+    if (phase >= 3) return 'OVERDRIVE'
+    if (phase === 2) return 'LASER_DRONES'
+    return 'MORTAR'
+  }
+
+  private applyPhaseChangeEffect(phase: number, weaponMode: string): void {
+    session.setWarning(`BOSS PHASE ${phase} - ${weaponMode}`, 2)
+    audio.play('hazard_warning', { volume: 1.1, cooldown: 1.5 })
+  }
   reset(): void {
     this.phase = 1
     this.shieldAngle = 0
@@ -182,6 +222,7 @@ class BossSphere {
     this.droneCount = 0
     this.lastShieldSyncAt = 0
     this.lastAuthorityId = ''
+    this.lastObservedPhase = 1
     this.deathState = 'alive'
     if (this.entity) {
       const t = Transform.getMutable(this.entity)
