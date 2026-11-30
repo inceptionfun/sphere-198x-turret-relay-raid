@@ -8,6 +8,7 @@ import { events, NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
 import { applyBossDamage } from '../gameplay/bossHealth'
 import { limbo } from '../systems/limbo'
+import { matchStats } from '../state/matchStats'
 import { playerSync } from '../systems/playerSync'
 import { coopBossBalancer } from '../coopBossBalancer'
 import { getScaledBossMaxHp } from '../gameplay/coopScaling'
@@ -231,6 +232,7 @@ class BossSphere {
     const result = applyBossDamage(currentHp, finalDamage)
     const state = BossState.getMutable(this.stateEntity)
     state.hp = result.hp
+    matchStats.addDamage(finalDamage)
     events.bossHit.emit({ damage: finalDamage, hp: state.hp, maxHp: state.maxHp, phase: this.phase })
     if (result.defeatedNow && this.deathState === 'alive') {
       this.deathState = 'complete'

@@ -34,6 +34,7 @@ https://decentraland.org/jump?realm=elonmuskito713.dcl.eth
 - `E` - interact with nearest turret / switch turret
 - Active turrets fire automatically at the boss
 - `F4` - debug panel
+- Top-right `[ ] NPC BOT OPTIONAL` - click to enable/disable the relay drone
 
 ## Build and test
 
@@ -70,7 +71,7 @@ N = active players on deck
   = human players - players currently in Limbo
   = max(1, calculated value)
 
-NPC relay bots are intentionally excluded from difficulty scaling.
+The optional NPC relay drone is a local test helper and is **not** included in N for difficulty scaling.
 ```
 
 **Turret damage multiplier** (applied to turret damage):
@@ -105,6 +106,61 @@ A(N) = max(0.72, 1 - 0.08 * (N - 1))
 H(N) = 1 + 0.6 * (N - 1)
 ```
 
+### Optional NPC relay drone
+
+The NPC drone is disabled by default.
+
+To activate it, click the small checkbox in the top-right HUD:
+
+```text
+[ ] NPC BOT  OPTIONAL   -> disabled
+[x] NPC BOT  OPTIONAL   -> enabled
+```
+
+When enabled:
+
+- a `RELAY-DRONE (NPC)` appears at the first relay slot;
+- it moves to the next turret every `6 s`;
+- it fires every `0.6 s`;
+- each shot deals `45` base damage, scaled by the current co-op damage multiplier `D(N)`;
+- it plays the turret shot projectile and SFX;
+- it is counted in the `coopBossBalancer` only as a visual/gameplay helper, not in the difficulty player count.
+
+When disabled:
+
+- the drone is hidden;
+- it stops moving and firing;
+- it is ignored by co-op testing logic.
+
+The toggle is local to the client, so it can be used as a solo test helper without changing other players' difficulty.
+
+### Match result and game over
+
+When the match ends, the host writes the final result into the synced `sphere198x::MatchState`:
+
+- `result`: victory or defeat;
+- `resultReason`: `boss_defeated`, `timeout`, etc.;
+- `endedAt`;
+- remaining time;
+- boss HP and max HP;
+- match statistics:
+  - damage dealt;
+  - turret relay activations;
+  - drones destroyed;
+  - Limbo trips.
+
+All clients and late joiners read the same result. The dedicated `gameOver.tsx` screen shows:
+
+- `MISSION ACCOMPLISHED` or `MISSION FAILED`;
+- the reason;
+- time remaining;
+- boss HP;
+- damage dealt;
+- turret relays;
+- drone kills;
+- Limbo trips.
+
+Only the host can press `[ PLAY AGAIN ]`. Other clients see `[ WAITING FOR HOST ]`.
 ### Core combat values
 
 - Boss base HP: `6000`; scaled HP uses `H(N)` from the formula above
@@ -150,6 +206,8 @@ H(N) = 1 + 0.6 * (N - 1)
 - [x] Late join / reconnect state adoption.
 - [x] Host migration alignment for the shield angle.
 - [x] Squad HUD with player names, Limbo countdown, active turret and heat.
+- [x] Optional NPC relay drone toggle in the top-right HUD (disabled by default).
+- [x] Host-synced game over screen with match summary statistics and host-only restart.
 - [x] Host-only restart and stale callback invalidation.
 - [x] Typed MessageBus events: `TURRET_SWITCH`, `TURRET_FIRE`, `BOSS_HIT`, `BOSS_PHASE_CHANGE`, `ROUND_STATE_SYNC`, `AUDIO_SFX`, `HAZARD_ALERT`.
 - [x] MessageBus seq/sender metadata, self-echo filtering, dedupe and rate limits.
@@ -301,6 +359,7 @@ src/
     bossHealth.ts          pure boss damage and defeat rules
     matchLifecycle.ts      pure match transition and stale-callback guards
     turretRuntime.ts       pure turret state machine and heat math
+    coopScaling.ts         co-op damage, HP and attack-tempo formulas
   systems/
     turretSystem.ts        activation, firing sequence and combat events
     bossAI.ts              mortar, laser, drones and remote hazard alerts
@@ -308,6 +367,7 @@ src/
     roundStateSync.ts      round snapshots and late-join correction
     playerSync.ts          player, turret and combat request sync
     gameLoop.ts            match lifecycle, reset and result handling
+    npcBotSystem.ts        optional relay drone helper
     limbo.ts               Limbo penalty and redeploy
     combatZone.ts          hard outer arena boundary
   core/
@@ -318,8 +378,10 @@ src/
     raidTelemetry.ts       local MCP ingest and telemetry batching
   state/
     session.ts             phase, player HP, JIP scaling and match generation
+    matchStats.ts          damage, relay, drone and Limbo statistics
   ui/
-    hud.tsx                HUD, debug panel, squad list and result screens
+    hud.tsx                HUD, debug panel, squad list and NPC toggle
+    gameOver.tsx           full-screen victory/defeat result screen
     preloader.tsx          startup preloader
 ```
 

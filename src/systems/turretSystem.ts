@@ -19,6 +19,7 @@ import { session } from '../state/session'
 import { droneSystem } from './droneSystem'
 import { playerSync } from './playerSync'
 import { raidTelemetry } from '../telemetry/raidTelemetry'
+import { matchStats } from '../state/matchStats'
 
 function weaponColor(kind: string): Color4 {
   switch (kind) {
@@ -60,12 +61,25 @@ class TurretSystem {
     this.pointerBound = true
   }
 
+  unbindPointerEvents(): void {
+    if (!this.pointerBound) return
+    for (const turret of turretManager.turrets) {
+      pointerEventsSystem.removeOnPointerDown(turret.bodyEntity)
+    }
+    this.pointerBound = false
+  }
+
+  private isLocalPlayerInLimbo(): boolean {
+    return session.localPlayerDown
+  }
+
   bindNetworkEvents(): void {
     if (this.networkBound) return
     this.networkBound = true
 
     networkBus.on(NetworkEvent.TURRET_SWITCH, (event) => {
       const origin = Vector3.create(event.x, event.y, event.z)
+      matchStats.onTurretSwitch()
       spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), SceneLayout.bossPosition, weaponColor(event.weaponType), 90)
       audio.play('turret_switch', { position: origin, cooldown: 0.12 })
     })
@@ -93,13 +107,14 @@ class TurretSystem {
   }
 
   activateTurret(index: number): void {
-    if (session.phase !== 'running') return
+    if (session.phase !== 'running' || this.isLocalPlayerInLimbo()) return
     if (index < 0 || index >= turretManager.turrets.length) return
 
     const turret = turretManager.activate(index)
     if (!turret) return
 
     playerSync.setLocalTurretState(index, turret.heat, turret.overheated)
+    matchStats.onTurretSwitch()
     audio.play('turret_switch', { position: turret.def.position, cooldown: 0.12 })
     networkBus.emit(NetworkEvent.TURRET_SWITCH, {
       turretId: turret.def.id,
@@ -125,8 +140,20 @@ class TurretSystem {
   update(dt: number): void {
     if (session.phase !== 'running') {
       turretManager.setFiringIntent(turretManager.activeIndex, false)
+      this.unbindPointerEvents()
       return
     }
+
+    // A player in Limbo must not be able to interact with turrets at all.
+    // Removing pointer events also hides the hover prompt and prevents the
+    // cursor from switching to the interaction state.
+    if (this.isLocalPlayerInLimbo()) {
+      turretManager.setFiringIntent(turretManager.activeIndex, false)
+      this.unbindPointerEvents()
+      return
+    }
+
+    if (!this.pointerBound) this.bindPointerEvents()
 
     this.handleInteraction()
     this.handleFiring()

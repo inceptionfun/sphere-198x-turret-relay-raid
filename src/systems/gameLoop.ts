@@ -20,12 +20,36 @@ import { droneSystem } from './droneSystem'
 import { npcBotSystem } from './npcBotSystem'
 import { playerSync } from './playerSync'
 import { GamePhase, session } from '../state/session'
+import { matchStats } from '../state/matchStats'
 
 const MatchState = engine.defineComponent('sphere198x::MatchState', {
   phase: Schemas.Int,
   sessionStartedAt: Schemas.Int64,
-  matchId: Schemas.Int64
+  matchId: Schemas.Int64,
+  result: Schemas.Int,
+  resultReason: Schemas.String,
+  endedAt: Schemas.Int64,
+  timeLeft: Schemas.Float,
+  bossHp: Schemas.Float,
+  bossMaxHp: Schemas.Float,
+  turretSwitches: Schemas.Int,
+  damageDealt: Schemas.Float,
+  droneKills: Schemas.Int,
+  limboTrips: Schemas.Int
 })
+
+export interface MatchSummary {
+  result: 'victory' | 'defeat'
+  reason: string
+  endedAt: number
+  timeLeft: number
+  bossHp: number
+  bossMaxHp: number
+  turretSwitches: number
+  damageDealt: number
+  droneKills: number
+  limboTrips: number
+}
 
 enum MatchSyncIds {
   MATCH_STATE = 19802
@@ -64,6 +88,7 @@ class GameLoop {
   private hasInitializedMatch = false
   private publishEligibleAt = 0
   private networkBound = false
+  private localResult: MatchSummary | null = null
 
   start(): void {
     if (this.started) return
@@ -73,7 +98,17 @@ class GameLoop {
     MatchState.create(this.matchEntity, {
       phase: 0,
       sessionStartedAt: 0,
-      matchId: 0
+      matchId: 0,
+      result: 0,
+      resultReason: '',
+      endedAt: 0,
+      timeLeft: 0,
+      bossHp: 0,
+      bossMaxHp: 0,
+      turretSwitches: 0,
+      damageDealt: 0,
+      droneKills: 0,
+      limboTrips: 0
     })
     syncEntity(this.matchEntity, [MatchState.componentId], MatchSyncIds.MATCH_STATE)
     this.publishEligibleAt = Date.now() + networkSyncConfig.matchStateAdoptionGraceMs
@@ -86,7 +121,7 @@ class GameLoop {
     this.networkBound = true
 
     events.bossHealthDepleted.on(() => {
-      if (session.phase === 'running') this.end('victory')
+      if (session.phase === 'running') this.end('victory', 'boss_defeated')
     })
     networkBus.on(NetworkEvent.AUDIO_SFX, (event) => {
       if (session.isHost) return
@@ -111,7 +146,7 @@ class GameLoop {
     session.timeLeftSeconds = Math.max(0, tuning.sessionDurationSeconds - elapsed * tuning.timerSpeed)
 
     if (session.timeLeftSeconds <= 0) {
-      this.end('defeat')
+      this.end('defeat', 'timeout')
       return
     }
   }
@@ -123,7 +158,9 @@ class GameLoop {
     }
 
     session.advanceMatchGeneration()
+    this.localResult = null
     this.resetMatchLocal()
+    this.clearSharedResult()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
     this.reportRoundStart()
@@ -139,11 +176,13 @@ class GameLoop {
     })
   }
   private begin(): void {
+    this.localResult = null
     session.advanceMatchGeneration()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
     this.reportRoundStart()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
+    if (session.isHost) this.clearSharedResult()
   }
 
   private publishMatchState(matchId: number): void {
@@ -154,6 +193,56 @@ class GameLoop {
     state.matchId = matchId
     this.lastMatchId = matchId
     this.hasInitializedMatch = true
+  }
+
+  private clearSharedResult(): void {
+    if (!this.matchEntity) return
+    const state = MatchState.getMutable(this.matchEntity)
+    state.result = 0
+    state.resultReason = ''
+    state.endedAt = 0
+    state.timeLeft = 0
+    state.bossHp = 0
+    state.bossMaxHp = 0
+    state.turretSwitches = 0
+    state.damageDealt = 0
+    state.droneKills = 0
+    state.limboTrips = 0
+  }
+
+  private publishMatchResult(summary: MatchSummary): void {
+    if (!this.matchEntity) return
+    const state = MatchState.getMutable(this.matchEntity)
+    state.result = summary.result === 'victory' ? 1 : 2
+    state.resultReason = summary.reason
+    state.endedAt = summary.endedAt
+    state.timeLeft = summary.timeLeft
+    state.bossHp = summary.bossHp
+    state.bossMaxHp = summary.bossMaxHp
+    state.turretSwitches = summary.turretSwitches
+    state.damageDealt = summary.damageDealt
+    state.droneKills = summary.droneKills
+    state.limboTrips = summary.limboTrips
+  }
+
+  getMatchSummary(): MatchSummary | null {
+    if (!this.matchEntity) return this.localResult
+    const state = MatchState.get(this.matchEntity)
+    if (state.result !== 0) {
+      return {
+        result: state.result === 1 ? 'victory' : 'defeat',
+        reason: state.resultReason,
+        endedAt: state.endedAt,
+        timeLeft: state.timeLeft,
+        bossHp: state.bossHp,
+        bossMaxHp: state.bossMaxHp,
+        turretSwitches: state.turretSwitches,
+        damageDealt: state.damageDealt,
+        droneKills: state.droneKills,
+        limboTrips: state.limboTrips
+      }
+    }
+    return this.localResult
   }
 
   private syncSharedState(): void {
@@ -177,6 +266,7 @@ class GameLoop {
       if (state.matchId !== this.lastMatchId) {
         // Another client started a new match while we were connected.
         this.lastMatchId = state.matchId
+        this.localResult = null
         session.advanceMatchGeneration()
         this.resetMatchLocal()
         session.sessionStartedAt = state.sessionStartedAt
@@ -209,6 +299,8 @@ class GameLoop {
   }
   private resetMatchLocal(): void {
     audio.reset()
+    matchStats.reset()
+    this.localResult = null
     combatAuthority.resetForMatch()
     bossSphere.reset()
     turretManager.reset()
@@ -233,15 +325,35 @@ class GameLoop {
     })
   }
 
-  private end(result: 'victory' | 'defeat'): void {
+  private end(result: 'victory' | 'defeat', reason: string): void {
     if (!canEndMatch(session.phase)) return
     session.phase = result
     bossAI.cancelPendingAttacks()
     raidTelemetry.flushFireBatches()
+
+    const stats = matchStats.snapshot()
+    this.localResult = {
+      result,
+      reason,
+      endedAt: Date.now(),
+      timeLeft: session.timeLeftSeconds,
+      bossHp: bossSphere.hp,
+      bossMaxHp: bossSphere.maxHp,
+      turretSwitches: stats.turretSwitches,
+      damageDealt: stats.damageDealt,
+      droneKills: stats.droneKills,
+      limboTrips: stats.limboTrips
+    }
+
     raidTelemetry.send('round_end', {
       result,
+      reason,
       durationSec: Math.max(0, tuning.sessionDurationSeconds - session.timeLeftSeconds),
-      finalPhase: bossSphere.phase
+      finalPhase: bossSphere.phase,
+      damageDealt: stats.damageDealt,
+      turretSwitches: stats.turretSwitches,
+      droneKills: stats.droneKills,
+      limboTrips: stats.limboTrips
     })
     const bossPosition = bossSphere.getExplosionPosition()
 
@@ -262,6 +374,7 @@ class GameLoop {
         z: bossPosition.z,
         volume: 1
       })
+      this.publishMatchResult(this.localResult)
       this.publishMatchState(this.lastMatchId || Date.now())
     }
   }

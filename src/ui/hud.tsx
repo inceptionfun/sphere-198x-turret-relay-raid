@@ -7,7 +7,9 @@ import { session } from '../state/session'
 import { gameLoop } from '../systems/gameLoop'
 import { roundStateSync } from '../systems/roundStateSync'
 import { playerSync } from '../systems/playerSync'
+import { npcBotSystem } from '../systems/npcBotSystem'
 import { preloaderUi } from './preloader'
+import { gameOverUi } from './gameOver'
 import { networkBus } from '../core/networkBus'
 
 export const hudState = { debugOpen: false }
@@ -42,6 +44,22 @@ function uiComponent() {
       key="hud"
       uiTransform={{ display: 'flex', flexDirection: 'column', positionType: 'absolute', position: { top: 12, right: 12 }, width: 320 }}
     >
+      <UiEntity
+        key="npcBotToggleRow"
+        uiTransform={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', margin: { bottom: 4 } }}
+      >
+        <UiEntity
+          uiTransform={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: 4 }}
+          uiBackground={{ color: Color4.create(0, 0, 0, 0.45) }}
+          onMouseDown={() => npcBotSystem.toggle()}
+        >
+          <Label
+            value={`${npcBotSystem.enabled ? '[x]' : '[ ]'} NPC BOT  OPTIONAL`}
+            fontSize={9}
+            color={npcBotSystem.enabled ? Color4.Green() : Color4.create(0.6, 0.78, 0.92, 1)}
+          />
+        </UiEntity>
+      </UiEntity>
       <Label value="SPHERE-198X: TURRET RELAY RAID" fontSize={14} color={Color4.White()} />
       <Label value={timerText} fontSize={30} color={Color4.Yellow()} />
       <Label value={`PLAYER HP ${Math.round(playerHpPercent)}%`} fontSize={10} color={playerHpPercent < 30 ? Color4.Red() : Color4.create(0, 1, 1, 1)} />
@@ -100,32 +118,7 @@ function uiComponent() {
       />
     ) : null,
 
-    session.phase === 'victory' ? (
-      <UiEntity
-        key="victory"
-        uiTransform={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', positionType: 'absolute', position: { top: 0, bottom: 0, left: 0, right: 0 } }}
-        uiBackground={{ color: Color4.create(0, 0, 0, 0.6) }}
-      >
-        <Label value="MISSION ACCOMPLISHED" fontSize={40} color={Color4.Yellow()} />
-        <Label value={`CLEAR TIME: ${timerText}`} fontSize={18} color={Color4.White()} />
-        <UiEntity uiTransform={{ width: 180, height: 40, margin: { top: 16 } }} uiBackground={{ color: Color4.create(0.2, 0.9, 0.3, 1) }} onMouseDown={() => gameLoop.restart()}>
-          <Label value={session.isHost ? '[ PLAY AGAIN ]' : '[ WAITING FOR HOST ]'} fontSize={12} color={Color4.Black()} />
-        </UiEntity>
-      </UiEntity>
-    ) : null,
-
-    session.phase === 'defeat' ? (
-      <UiEntity
-        key="defeat"
-        uiTransform={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', positionType: 'absolute', position: { top: 0, bottom: 0, left: 0, right: 0 } }}
-        uiBackground={{ color: Color4.create(0, 0, 0, 0.6) }}
-      >
-        <Label value="MISSION FAILED" fontSize={40} color={Color4.Red()} />
-        <UiEntity uiTransform={{ width: 180, height: 40, margin: { top: 16 } }} uiBackground={{ color: Color4.create(0.2, 0.9, 0.3, 1) }} onMouseDown={() => gameLoop.restart()}>
-          <Label value={session.isHost ? '[ PLAY AGAIN ]' : '[ WAITING FOR HOST ]'} fontSize={12} color={Color4.Black()} />
-        </UiEntity>
-      </UiEntity>
-    ) : null,
+    gameOverUi(),
 
     hudState.debugOpen ? (
       <UiEntity

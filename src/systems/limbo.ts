@@ -8,6 +8,7 @@ import { events } from '../core/events'
 import { session } from '../state/session'
 import { playerSync } from './playerSync'
 import { raidTelemetry } from '../telemetry/raidTelemetry'
+import { matchStats } from '../state/matchStats'
 
 class LimboController {
   private nextBoundsCorrectionAt = 0
@@ -31,6 +32,7 @@ class LimboController {
       cameraTarget: SceneLayout.bossPosition,
       duration: 1
     })
+    matchStats.onLimbo()
     raidTelemetry.send('limbo_teleport', { reason })
     events.playerDown.emit({ playerId: session.localPlayerId })
   }

@@ -81,19 +81,6 @@ function deckLocalToWorld(x: number, y: number, z: number): Vector3 {
     PLATFORM_CENTER.z + z * RADIAL_SCALE
   )
 }
-function addDeckBoxCollider(
-  x: number,
-  y: number,
-  z: number,
-  sizeX: number,
-  sizeY: number,
-  sizeZ: number
-): void {
-  addStaticBoxCollider(
-    deckLocalToWorld(x, y, z),
-    Vector3.create(sizeX * RADIAL_SCALE, sizeY * RADIAL_SCALE, sizeZ * RADIAL_SCALE)
-  )
-}
 
 export function buildOrbitalArena(): ArenaRefs {
   // 1. Orbital ring deck GLB (x2 radial scale; top surface at world Y = 2)
@@ -104,19 +91,10 @@ export function buildOrbitalArena(): ArenaRefs {
   })
   GltfContainer.create(deckVisual, { src: MODEL_RING })
 
-  // Non-floor platform props from the deck GLB: radar consoles, tower posts,
-  // lower tower beams and the tower platform. The deck floor itself is covered
-  // by the ring segment colliders below.
-  // Radar display props use their exact GLB node bounds. Each console has a
-  // separate pedestal/body collider and a screen collider; deck scale is applied
-  // by addDeckBoxCollider().
-  //
-  // RadarConsole: local center (5.6191, 0.55, 2.6202), bounds 0.8231 x 1.1240 x 0.9682
-  // RadarScreen:  local center (5.7097, 1.15, 2.6625), bounds 0.4501 x 0.3963 x 0.6709
-  addDeckBoxCollider(5.6191, 0.55, 2.6202, 0.8231, 1.1240, 0.9682)
-  addDeckBoxCollider(5.7097, 1.15, 2.6625, 0.4501, 0.3963, 0.6709)
-  addDeckBoxCollider(-5.6191, 0.55, -2.6202, 0.8231, 1.1240, 0.9682)
-  addDeckBoxCollider(-5.7097, 1.15, -2.6625, 0.4501, 0.3963, 0.6709)
+  // Non-floor platform props from the deck GLB: tower posts, lower tower beams
+  // and the tower platform. The deck floor itself is covered by the ring
+  // segment colliders below. Radar displays and their pedestals intentionally
+  // have no colliders so they never block player movement or camera raycasts.
 
   addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, 1.1), Vector3.create(0.32, 19.0, 0.32))
   addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, -1.1), Vector3.create(0.32, 19.0, 0.32))

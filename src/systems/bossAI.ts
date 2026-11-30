@@ -158,9 +158,16 @@ class BossAI {
     const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
     this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000 * attackScale * BOSS_AGGRESSION_INTERVAL_SCALE
 
+    // Prefer the player's current position so the boss actually threatens the
+    // player. Fall back to the most active turret if the local player is not a
+    // valid target (for example while in Limbo).
+    const player = Transform.getOrNull(engine.PlayerEntity)
     const mostActive = turretManager.getMostActiveIndex()
-    const target = turretManager.turrets[mostActive].def.position
-    const position = Vector3.create(target.x, 1.05, target.z)
+    const fallback = turretManager.turrets[mostActive].def.position
+    const target = player && !session.localPlayerDown
+      ? Vector3.create(player.position.x, 1.05, player.position.z)
+      : Vector3.create(fallback.x, 1.05, fallback.z)
+    const position = target
     const diameter = tuning.mortarSplashRadius * 2
 
     events.mortarWarning.emit({ position, duration: tuning.mortarWarningSeconds })

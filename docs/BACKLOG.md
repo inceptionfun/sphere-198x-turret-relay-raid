@@ -113,6 +113,13 @@
 - [x] Ring deck floor tiles explicitly use `CL_PHYSICS`
 - [x] Looping 8-bit battle track starts with the running match, loops globally, and stops on victory/defeat
 
+### Game over and match result
+- [x] Synced `MatchState` result fields: outcome, reason, end time, boss HP and match stats
+- [x] Dedicated full-screen `gameOver.tsx` overlay for victory and defeat
+- [x] Result summary shows time left, boss HP, damage, turret relays, drone kills and Limbo trips
+- [x] Host-only restart button with a waiting state for non-host clients
+- [x] Host publishes the final result so late joiners and other clients see the same game over state
+
 ## In Progress
 - [ ] Commit and push the latest README/thumbnail/backlog sync
 - [ ] Manual Explorer test of turret activation, heat, overheat and restart

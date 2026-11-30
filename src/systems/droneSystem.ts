@@ -3,6 +3,7 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
 import { spawnBurst } from '../core/vfx'
 import { limbo } from './limbo'
+import { matchStats } from '../state/matchStats'
 
 interface DroneState {
   entity: Entity
@@ -12,6 +13,7 @@ interface DroneState {
   speed: number
   age: number
   maxAge: number
+  nextAttackAt: number
 }
 
 class DroneSystem {
@@ -47,7 +49,8 @@ class DroneSystem {
         height,
         speed: 0.7 + Math.random() * 0.6,
         age: 0,
-        maxAge: 8 + Math.random() * 4
+        maxAge: 8 + Math.random() * 4,
+        nextAttackAt: 0
       })
     }
   }
@@ -68,10 +71,18 @@ class DroneSystem {
       )
       Transform.getMutable(drone.entity).position = pos
 
-      if (drone.age >= drone.maxAge) {
-        if (player && Vector3.distance(player.position, pos) < 3.0) {
+      if (player) {
+        const horizontalDistance = Math.hypot(
+          player.position.x - pos.x,
+          player.position.z - pos.z
+        )
+        if (horizontalDistance < 3.5 && Date.now() >= drone.nextAttackAt) {
+          drone.nextAttackAt = Date.now() + 1500
           limbo.applyDamage(8)
         }
+      }
+
+      if (drone.age >= drone.maxAge) {
         spawnBurst(pos, Color4.create(1, 0.2, 0.1, 1), 10, 1.0)
         engine.removeEntity(drone.entity)
         this.drones.splice(i, 1)
@@ -89,6 +100,7 @@ class DroneSystem {
       engine.removeEntity(drone.entity)
       destroyed += 1
     }
+    matchStats.onDroneKill(destroyed)
     return destroyed
   }
 
