@@ -13,6 +13,9 @@ import { session } from '../state/session'
 import { droneSystem } from './droneSystem'
 import { limbo } from './limbo'
 
+// Global boss pressure tuning: 0.9 means attacks happen 10% more often.
+const BOSS_AGGRESSION_INTERVAL_SCALE = 0.9
+
 class BossAI {
   private nextMortarAt = 0
   private warningEntity!: Entity
@@ -153,7 +156,7 @@ class BossAI {
   private updateMortar(now: number): void {
     if (!session.isHost || now < this.nextMortarAt) return
     const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
-    this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000 * attackScale
+    this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000 * attackScale * BOSS_AGGRESSION_INTERVAL_SCALE
 
     const mostActive = turretManager.getMostActiveIndex()
     const target = turretManager.turrets[mostActive].def.position
@@ -194,7 +197,7 @@ class BossAI {
       const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
       this.laserStartedAt = now
       this.laserActiveUntil = now + tuning.laserSweepDurationMs
-      this.nextLaserAt = now + tuning.laserCooldownMs * attackScale
+      this.nextLaserAt = now + tuning.laserCooldownMs * attackScale * BOSS_AGGRESSION_INTERVAL_SCALE
       this.nextLaserDamageAt = 0
       session.setWarning('LASER SWEEP ACROSS DECK!', tuning.laserSweepDurationMs / 1000)
       audio.playCue('hazard_warning')
@@ -230,7 +233,7 @@ class BossAI {
   private updateDrones(now: number): void {
     if (!session.isHost || bossSphere.phase < 2 || now < this.nextDroneWaveAt) return
     const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
-    this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000 * attackScale
+    this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000 * attackScale * BOSS_AGGRESSION_INTERVAL_SCALE
     droneSystem.spawnWave(6)
     bossSphere.droneCount = droneSystem.getActiveCount()
     session.setWarning('SEEKER DRONES - USE GREEN FLAK!', 2)

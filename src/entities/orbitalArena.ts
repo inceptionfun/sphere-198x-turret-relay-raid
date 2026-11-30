@@ -6,9 +6,10 @@ import {
   MeshCollider,
   Material,
   ColliderLayer,
-  GltfContainer
+  GltfContainer,
+  LightSource
 } from '@dcl/sdk/ecs'
-import { Vector3, Quaternion, Color4 } from '@dcl/sdk/math'
+import { Vector3, Quaternion, Color3, Color4 } from '@dcl/sdk/math'
 import {
   BOSS_POSITION,
   BOSS_RADIUS,
@@ -61,6 +62,25 @@ function addTurretCollider(root: Entity): Entity {
   return collider
 }
 
+function addStaticBoxCollider(position: Vector3, scale: Vector3, pointer = false): Entity {
+  const entity = engine.addEntity()
+  Transform.create(entity, { position, scale })
+  MeshCollider.setBox(
+    entity,
+    pointer
+      ? ColliderLayer.CL_PHYSICS | ColliderLayer.CL_POINTER
+      : ColliderLayer.CL_PHYSICS
+  )
+  return entity
+}
+
+function deckLocalToWorld(x: number, y: number, z: number): Vector3 {
+  return Vector3.create(
+    PLATFORM_CENTER.x + x * RADIAL_SCALE,
+    PLATFORM_CENTER.y + y * RADIAL_SCALE,
+    PLATFORM_CENTER.z + z * RADIAL_SCALE
+  )
+}
 export function buildOrbitalArena(): ArenaRefs {
   // 1. Orbital ring deck GLB (x2 radial scale; top surface at world Y = 2)
   const deckVisual = engine.addEntity()
@@ -70,6 +90,47 @@ export function buildOrbitalArena(): ArenaRefs {
   })
   GltfContainer.create(deckVisual, { src: MODEL_RING })
 
+  // Non-floor platform props from the deck GLB: radar consoles, tower posts,
+  // lower tower beams and the tower platform. The deck floor itself is covered
+  // by the ring segment colliders below.
+  addStaticBoxCollider(deckLocalToWorld(5.62, 0.675, 2.62), Vector3.create(1.64, 2.7, 1.92))
+  addStaticBoxCollider(deckLocalToWorld(-5.62, 0.675, -2.62), Vector3.create(1.64, 2.7, 1.92))
+
+  addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, 1.1), Vector3.create(0.32, 19.0, 0.32))
+  addStaticBoxCollider(deckLocalToWorld(-7.3, 4.75, -1.1), Vector3.create(0.32, 19.0, 0.32))
+  addStaticBoxCollider(deckLocalToWorld(-5.1, 4.75, 1.1), Vector3.create(0.32, 19.0, 0.32))
+  addStaticBoxCollider(deckLocalToWorld(-5.1, 4.75, -1.1), Vector3.create(0.32, 19.0, 0.32))
+
+  addStaticBoxCollider(deckLocalToWorld(-7.3, 1.9, 0), Vector3.create(0.12, 0.12, 2.2))
+  addStaticBoxCollider(deckLocalToWorld(-6.2, 1.9, -1.1), Vector3.create(2.2, 0.12, 0.12))
+  addStaticBoxCollider(deckLocalToWorld(-5.1, 1.9, 0), Vector3.create(0.12, 0.12, 2.2))
+  addStaticBoxCollider(deckLocalToWorld(-6.2, 1.9, 1.1), Vector3.create(2.2, 0.12, 0.12))
+
+  addStaticBoxCollider(deckLocalToWorld(-6.2, 9.5, 0), Vector3.create(2.84, 0.28, 2.84))
+
+  // Searchlight mounted on the tower platform, aimed at the combat deck.
+  const searchlight = engine.addEntity()
+  const searchlightPosition = deckLocalToWorld(-6.2, 9.65, 0)
+  Transform.create(searchlight, {
+    position: searchlightPosition,
+    rotation: Quaternion.fromLookAt(searchlightPosition, Vector3.create(PLATFORM_CENTER.x, PLATFORM_CENTER.y, PLATFORM_CENTER.z)),
+    scale: Vector3.create(0.55, 0.55, 0.75)
+  })
+  MeshRenderer.setCylinder(searchlight)
+  Material.setPbrMaterial(searchlight, {
+    albedoColor: Color4.create(0.95, 0.97, 1, 1),
+    emissiveColor: Color4.create(0.8, 0.92, 1, 1),
+    emissiveIntensity: 3.0,
+    metallic: 0.35,
+    roughness: 0.2
+  })
+  LightSource.create(searchlight, {
+    type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 46 }),
+    color: Color3.White(),
+    intensity: 120000,
+    range: 40,
+    shadow: false
+  })
   // Ring colliders: 24 floor segments + inner/outer guard rails.
   // Inner radius 4.6 * 2 = 9.2, outer radius 7.8 * 2 = 15.6.
   const innerRadius = 4.6 * RADIAL_SCALE

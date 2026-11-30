@@ -27,7 +27,8 @@ export const NetworkEvent = {
   BOSS_PHASE_CHANGE: 'BOSS_PHASE_CHANGE',
   ROUND_STATE_SYNC: 'ROUND_STATE_SYNC',
   AUDIO_SFX: 'AUDIO_SFX',
-  HAZARD_ALERT: 'HAZARD_ALERT'
+  HAZARD_ALERT: 'HAZARD_ALERT',
+  MISSION_START: 'MISSION_START'
 } as const
 
 export type NetworkEventName = typeof NetworkEvent[keyof typeof NetworkEvent]
@@ -99,6 +100,8 @@ export interface HazardAlertPayload {
   radius?: number
 }
 
+export interface MissionStartPayload {}
+
 export interface NetworkPayloadMap {
   TURRET_SWITCH: TurretSwitchPayload
   TURRET_FIRE: TurretFirePayload
@@ -107,6 +110,7 @@ export interface NetworkPayloadMap {
   ROUND_STATE_SYNC: RoundStateSyncPayload
   AUDIO_SFX: AudioSfxPayload
   HAZARD_ALERT: HazardAlertPayload
+  MISSION_START: MissionStartPayload
 }
 
 export type NetworkPayload<K extends NetworkEventName> = NetworkPayloadMap[K]

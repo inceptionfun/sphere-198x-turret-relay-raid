@@ -30,14 +30,14 @@
       "name": "spawn_south",
       "default": true,
       "position": {
-        "x": 18.5,
+        "x": 26.2,
         "y": 2.2,
-        "z": 6.5
+        "z": 19.1
       },
       "cameraTarget": {
-        "x": 16,
-        "y": 7.6,
-        "z": 16
+        "x": 27.05,
+        "y": 3.8,
+        "z": 21.15
       }
     }
   ],

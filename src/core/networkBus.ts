@@ -17,7 +17,8 @@ const EVENT_COOLDOWNS: Record<NetworkEventName, number> = {
   BOSS_PHASE_CHANGE: networkSyncConfig.eventBus.bossPhaseIntervalMs,
   ROUND_STATE_SYNC: 0,
   AUDIO_SFX: networkSyncConfig.eventBus.audioSfxIntervalMs,
-  HAZARD_ALERT: networkSyncConfig.eventBus.hazardAlertIntervalMs
+  HAZARD_ALERT: networkSyncConfig.eventBus.hazardAlertIntervalMs,
+  MISSION_START: 0
 }
 
 interface NetworkBusStats {

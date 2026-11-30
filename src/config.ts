@@ -8,7 +8,7 @@ export const PLATFORM_SIZE = Vector3.create(31.2, 1, 31.2)
 export const BOSS_POSITION = Vector3.create(16, 7.6, 16)
 export const BOSS_RADIUS = 3.0
 
-export const SPAWN_POSITION = Vector3.create(18.5, 2.2, 6.5)
+export const SPAWN_POSITION = Vector3.create(26.2, 2.2, 19.1)
 export const LIMBO_POSITION = Vector3.create(3.6, 15, 3.2)
 
 export type TurretKind = 'flak' | 'kinetic' | 'emp' | 'plasma' | 'railgun'

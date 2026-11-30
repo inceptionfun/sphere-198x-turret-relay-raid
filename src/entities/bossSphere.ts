@@ -101,6 +101,7 @@ class BossSphere {
   }
   update(dt: number): void {
     if (this.deathState === 'complete' || this.hp <= 0) return
+    if (session.phase !== 'running') return
 
     this.phase =
       this.hp / this.maxHp <= tuning.phase3HpPercent

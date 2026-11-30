@@ -7,11 +7,13 @@ import { updateVfx } from './core/vfx'
 import { bossSphere } from './entities/bossSphere'
 import { turretManager } from './entities/turret'
 import { bossAI } from './systems/bossAI'
+import { updateCameraMode } from './systems/cameraMode'
 import { combatZone } from './systems/combatZone'
 import { combatAuthority } from './systems/combatAuthority'
 import { droneSystem } from './systems/droneSystem'
 import { gameLoop } from './systems/gameLoop'
 import { limbo } from './systems/limbo'
+import { missionStartSystem } from './systems/missionStart'
 import { npcBotSystem } from './systems/npcBotSystem'
 import { playerSync } from './systems/playerSync'
 import { roundStateSync } from './systems/roundStateSync'
@@ -42,11 +44,13 @@ export function main(): void {
   gameLoop.bindNetworkEvents()
   startPreloader()
   setupUi()
+  missionStartSystem.init()
   gameLoop.start()
 
   engine.addSystem(
     (dt: number) => {
       session.syncLocalIdentity()
+      updateCameraMode()
       playerSync.refreshLocalIdentity(session.localPlayerId)
       handleDebugToggle()
       gameLoop.update(dt)
@@ -62,6 +66,7 @@ export function main(): void {
       limbo.update(dt)
       combatZone.update()
       updatePreloader(dt)
+      missionStartSystem.update()
     },
     1,
     'sphere-198x-systems'
