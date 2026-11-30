@@ -8,6 +8,7 @@ export class Emitter<T> {
 
 export const events = {
   bossHit: new Emitter<{ damage: number; hp: number; maxHp: number; phase: number }>(),
+  bossHealthDepleted: new Emitter<Record<string, never>>(),
   bossDefeated: new Emitter<{ timeLeft: number }>(),
   mortarWarning: new Emitter<{ position: Vector3; duration: number }>(),
   mortarImpact: new Emitter<{ position: Vector3 }>(),
@@ -95,6 +96,7 @@ export interface HazardAlertPayload {
   y?: number
   z?: number
   damage?: number
+  radius?: number
 }
 
 export interface NetworkPayloadMap {

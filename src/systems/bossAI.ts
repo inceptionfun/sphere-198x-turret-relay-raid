@@ -3,8 +3,10 @@ import * as utils from '@dcl-sdk/utils'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { SceneLayout, tuning } from '../config'
 import { audio } from '../audioManager'
+import { coopBossBalancer } from '../coopBossBalancer'
 import { events, NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
+import { isScheduledCallbackCurrent } from '../gameplay/matchLifecycle'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
 import { session } from '../state/session'
@@ -20,6 +22,7 @@ class BossAI {
   private laserStartedAt = 0
   private laserActiveUntil = 0
   private nextLaserDamageAt = 0
+  private pendingTimers: Array<ReturnType<typeof utils.timers.setTimeout>> = []
 
   init(): void {
     this.warningEntity = engine.addEntity()
@@ -51,6 +54,26 @@ class BossAI {
     })
   }
 
+  cancelPendingAttacks(): void {
+    this.clearPendingTimers()
+    Transform.getMutable(this.warningEntity).scale = Vector3.Zero()
+    Transform.getMutable(this.laserEntity).scale = Vector3.Zero()
+  }
+
+  private schedule(callback: () => void, delayMs: number): void {
+    const generation = session.matchGeneration
+    const timer = utils.timers.setTimeout(() => {
+      this.pendingTimers = this.pendingTimers.filter((entry) => entry !== timer)
+      if (!isScheduledCallbackCurrent(generation, session.matchGeneration, session.phase)) return
+      callback()
+    }, delayMs)
+    this.pendingTimers.push(timer)
+  }
+
+  private clearPendingTimers(): void {
+    for (const timer of this.pendingTimers) utils.timers.clearTimeout(timer)
+    this.pendingTimers = []
+  }
   bindNetworkEvents(): void {
     networkBus.on(NetworkEvent.HAZARD_ALERT, (event) => {
       if (session.isHost) return
@@ -88,6 +111,7 @@ class BossAI {
     y?: number
     z?: number
     damage?: number
+    radius?: number
   }): void {
     const position = event.x !== undefined
       ? Vector3.create(event.x, event.y ?? 1.05, event.z ?? SceneLayout.platformCenter.z)
@@ -97,15 +121,17 @@ class BossAI {
     audio.play(event.cue, { position, volume: 1.05, cooldown: 0.5 })
 
     if (event.kind === 'mortar' && position) {
+      const radius = event.radius ?? tuning.mortarSplashRadius
+      const diameter = radius * 2
       const warnEntity = this.warningEntity
       Transform.getMutable(warnEntity).position = position
-      Transform.getMutable(warnEntity).scale = Vector3.create(4, 0.2, 4)
-      utils.timers.setTimeout(() => {
+      Transform.getMutable(warnEntity).scale = Vector3.create(diameter, 0.2, diameter)
+      this.schedule(() => {
         Transform.getMutable(warnEntity).scale = Vector3.Zero()
         events.mortarImpact.emit({ position })
         audio.play('mortar_impact', { position, cooldown: 0.25 })
         const player = Transform.get(engine.PlayerEntity)
-        if (Vector3.distanceSquared(player.position, position) <= 9) {
+        if (Vector3.distanceSquared(player.position, position) <= radius * radius) {
           limbo.applyDamage(event.damage ?? tuning.mortarDamage)
         }
       }, event.duration * 1000)
@@ -114,7 +140,7 @@ class BossAI {
 
     if (event.kind === 'laser') {
       this.laserStartedAt = Date.now()
-      this.laserActiveUntil = this.laserStartedAt + 2000
+      this.laserActiveUntil = this.laserStartedAt + event.duration * 1000
       this.nextLaserDamageAt = 0
       return
     }
@@ -126,11 +152,13 @@ class BossAI {
   }
   private updateMortar(now: number): void {
     if (!session.isHost || now < this.nextMortarAt) return
-    this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000
+    const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
+    this.nextMortarAt = now + tuning.mortarIntervalSeconds * 1000 * attackScale
 
     const mostActive = turretManager.getMostActiveIndex()
     const target = turretManager.turrets[mostActive].def.position
     const position = Vector3.create(target.x, 1.05, target.z)
+    const diameter = tuning.mortarSplashRadius * 2
 
     events.mortarWarning.emit({ position, duration: tuning.mortarWarningSeconds })
     session.setWarning('MORTAR STRIKE - MOVE!', tuning.mortarWarningSeconds)
@@ -143,61 +171,66 @@ class BossAI {
       x: position.x,
       y: position.y,
       z: position.z,
-      damage: tuning.mortarDamage
+      damage: tuning.mortarDamage,
+      radius: tuning.mortarSplashRadius
     })
 
     const warnEntity = this.warningEntity
     Transform.getMutable(warnEntity).position = position
-    Transform.getMutable(warnEntity).scale = Vector3.create(4, 0.2, 4)
+    Transform.getMutable(warnEntity).scale = Vector3.create(diameter, 0.2, diameter)
 
-    utils.timers.setTimeout(() => {
+    this.schedule(() => {
       Transform.getMutable(warnEntity).scale = Vector3.Zero()
       events.mortarImpact.emit({ position })
       audio.playCue('mortar_impact', position)
       const player = Transform.get(engine.PlayerEntity)
-      if (Vector3.distanceSquared(player.position, position) <= 9) {
+      if (Vector3.distanceSquared(player.position, position) <= tuning.mortarSplashRadius * tuning.mortarSplashRadius) {
         limbo.applyDamage(tuning.mortarDamage)
       }
     }, tuning.mortarWarningSeconds * 1000)
   }
-
   private updateLaserSweep(now: number): void {
     if (session.isHost && bossSphere.phase >= 2 && now >= this.nextLaserAt) {
+      const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
       this.laserStartedAt = now
-      this.laserActiveUntil = now + 2000
-      this.nextLaserAt = now + 8000
+      this.laserActiveUntil = now + tuning.laserSweepDurationMs
+      this.nextLaserAt = now + tuning.laserCooldownMs * attackScale
       this.nextLaserDamageAt = 0
-      session.setWarning('LASER SWEEP ACROSS DECK!', 2)
+      session.setWarning('LASER SWEEP ACROSS DECK!', tuning.laserSweepDurationMs / 1000)
       audio.playCue('hazard_warning')
       networkBus.emit(NetworkEvent.HAZARD_ALERT, {
         kind: 'laser',
         cue: 'hazard_warning',
         warning: 'LASER SWEEP ACROSS DECK!',
-        duration: 2
+        duration: tuning.laserSweepDurationMs / 1000
       })
     }
 
     const laserTransform = Transform.getMutable(this.laserEntity)
     if (now < this.laserActiveUntil) {
-      const t = Math.min(1, Math.max(0, (now - this.laserStartedAt) / 2000))
-      const zStart = SceneLayout.platformCenter.z - 11
-      const z = zStart + t * 22
+      const t = Math.min(1, Math.max(0, (now - this.laserStartedAt) / tuning.laserSweepDurationMs))
+      const zStart = SceneLayout.platformCenter.z - tuning.laserSweepDistance / 2
+      const z = zStart + t * tuning.laserSweepDistance
       laserTransform.position = Vector3.create(SceneLayout.platformCenter.x, 1.05, z)
-      laserTransform.scale = Vector3.create(15, 0.4, 0.6)
+      laserTransform.scale = Vector3.create(tuning.laserWidth, 0.4, tuning.laserThickness)
 
       const player = Transform.get(engine.PlayerEntity)
-      if (Math.abs(player.position.z - z) < 2.5 && now >= this.nextLaserDamageAt) {
-        this.nextLaserDamageAt = now + 500
+      const withinX = Math.abs(player.position.x - SceneLayout.platformCenter.x) <=
+        tuning.laserWidth / 2 + tuning.laserDamagePadding
+      const withinZ = Math.abs(player.position.z - z) <=
+        tuning.laserThickness / 2 + tuning.laserDamagePadding
+      if (withinX && withinZ && now >= this.nextLaserDamageAt) {
+        this.nextLaserDamageAt = now + tuning.laserTickMs
         limbo.applyDamage(tuning.laserDamage)
       }
     } else {
       laserTransform.scale = Vector3.Zero()
     }
   }
-
   private updateDrones(now: number): void {
     if (!session.isHost || bossSphere.phase < 2 || now < this.nextDroneWaveAt) return
-    this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000
+    const attackScale = coopBossBalancer.getSnapshot().bossAttackIntervalScale
+    this.nextDroneWaveAt = now + tuning.droneWaveIntervalSeconds * 1000 * attackScale
     droneSystem.spawnWave(6)
     bossSphere.droneCount = droneSystem.getActiveCount()
     session.setWarning('SEEKER DRONES - USE GREEN FLAK!', 2)

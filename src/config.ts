@@ -49,6 +49,85 @@ export const COMBAT_ZONE = {
   teleportY: 2.2,
   correctionCooldownMs: 350
 } as const
+
+/**
+ * Single source of tunable gameplay values. Existing `tuning` remains as a
+ * compatibility projection so gameplay systems do not need a risky rename.
+ */
+export const GAME_CONFIG = {
+  match: {
+    durationSeconds: 300,
+    timerSpeed: 1,
+    limboSeconds: 60
+  },
+  turret: {
+    maxHeat: 100,
+    heatRatePerSecond: 100 / 4.5,
+    coolRatePerSecond: 18,
+    overheatSeconds: 6,
+    cooldownSeconds: {
+      kinetic: 0.18,
+      railgun: 2.0,
+      default: 0.55
+    },
+    damage: {
+      plasma: 90,
+      kinetic: 32,
+      railgunBase: 120,
+      default: 45
+    }
+  },
+  boss: {
+    maxHealth: 6000,
+    phaseTwoThreshold: 0.65,
+    phaseThreeThreshold: 0.3,
+    shieldArcDegrees: 120,
+    shieldRotationDegPerSec: 35
+  },
+  player: {
+    maxHealth: 100
+  },
+  combat: {
+    jipDamageScale: 0.6,
+    railCritMultiplier: 2.5,
+    flakAoeRadius: 4
+  },
+  hazards: {
+    mortarIntervalSeconds: 5,
+    mortarWarningSeconds: 2.2,
+    mortarDamage: 25,
+    mortarSplashRadius: 3,
+    laserDamage: 30,
+    laserWidth: 15,
+    laserThickness: 0.6,
+    laserDamagePadding: 1.0,
+    laserSweepDurationMs: 2000,
+    laserCooldownMs: 8000,
+    laserSweepDistance: 22,
+    laserTickMs: 500,
+    droneWaveIntervalSeconds: 8
+  }
+} as const
+
+export function getTurretCooldownSeconds(kind: TurretKind): number {
+  if (kind === 'kinetic') return GAME_CONFIG.turret.cooldownSeconds.kinetic
+  if (kind === 'railgun') return GAME_CONFIG.turret.cooldownSeconds.railgun
+  return GAME_CONFIG.turret.cooldownSeconds.default
+}
+
+export function getTurretDamage(kind: TurretKind): number {
+  switch (kind) {
+    case 'plasma':
+      return GAME_CONFIG.turret.damage.plasma
+    case 'kinetic':
+      return GAME_CONFIG.turret.damage.kinetic
+    case 'railgun':
+      return GAME_CONFIG.turret.damage.railgunBase * GAME_CONFIG.combat.railCritMultiplier
+    default:
+      return GAME_CONFIG.turret.damage.default
+  }
+}
+
 export interface TuningConfig {
   sessionDurationSeconds: number
   timerSpeed: number
@@ -62,35 +141,51 @@ export interface TuningConfig {
   mortarIntervalSeconds: number
   mortarWarningSeconds: number
   mortarDamage: number
+  mortarSplashRadius: number
   phase2HpPercent: number
   phase3HpPercent: number
   limboSeconds: number
   flakAoeRadius: number
   railCritMultiplier: number
   laserDamage: number
+  laserWidth: number
+  laserThickness: number
+  laserDamagePadding: number
+  laserSweepDurationMs: number
+  laserCooldownMs: number
+  laserSweepDistance: number
+  laserTickMs: number
   droneWaveIntervalSeconds: number
 }
 
 export const defaultTuning: TuningConfig = {
-  sessionDurationSeconds: 300,
-  timerSpeed: 1,
-  bossHp: 6000,
-  turretHeatRatePerSec: 100 / 4.5,
-  turretCoolRatePerSec: 18,
-  turretOverheatVentSeconds: 6,
-  turretDamageScaleJip: 0.6,
-  shieldArcDegrees: 120,
-  shieldRotationDegPerSec: 35,
-  mortarIntervalSeconds: 5,
-  mortarWarningSeconds: 2.2,
-  mortarDamage: 25,
-  phase2HpPercent: 0.65,
-  phase3HpPercent: 0.3,
-  limboSeconds: 60,
-  flakAoeRadius: 4,
-  railCritMultiplier: 2.5,
-  laserDamage: 30,
-  droneWaveIntervalSeconds: 8
+  sessionDurationSeconds: GAME_CONFIG.match.durationSeconds,
+  timerSpeed: GAME_CONFIG.match.timerSpeed,
+  bossHp: GAME_CONFIG.boss.maxHealth,
+  turretHeatRatePerSec: GAME_CONFIG.turret.heatRatePerSecond,
+  turretCoolRatePerSec: GAME_CONFIG.turret.coolRatePerSecond,
+  turretOverheatVentSeconds: GAME_CONFIG.turret.overheatSeconds,
+  turretDamageScaleJip: GAME_CONFIG.combat.jipDamageScale,
+  shieldArcDegrees: GAME_CONFIG.boss.shieldArcDegrees,
+  shieldRotationDegPerSec: GAME_CONFIG.boss.shieldRotationDegPerSec,
+  mortarIntervalSeconds: GAME_CONFIG.hazards.mortarIntervalSeconds,
+  mortarWarningSeconds: GAME_CONFIG.hazards.mortarWarningSeconds,
+  mortarDamage: GAME_CONFIG.hazards.mortarDamage,
+  mortarSplashRadius: GAME_CONFIG.hazards.mortarSplashRadius,
+  phase2HpPercent: GAME_CONFIG.boss.phaseTwoThreshold,
+  phase3HpPercent: GAME_CONFIG.boss.phaseThreeThreshold,
+  limboSeconds: GAME_CONFIG.match.limboSeconds,
+  flakAoeRadius: GAME_CONFIG.combat.flakAoeRadius,
+  railCritMultiplier: GAME_CONFIG.combat.railCritMultiplier,
+  laserDamage: GAME_CONFIG.hazards.laserDamage,
+  laserWidth: GAME_CONFIG.hazards.laserWidth,
+  laserThickness: GAME_CONFIG.hazards.laserThickness,
+  laserDamagePadding: GAME_CONFIG.hazards.laserDamagePadding,
+  laserSweepDurationMs: GAME_CONFIG.hazards.laserSweepDurationMs,
+  laserCooldownMs: GAME_CONFIG.hazards.laserCooldownMs,
+  laserSweepDistance: GAME_CONFIG.hazards.laserSweepDistance,
+  laserTickMs: GAME_CONFIG.hazards.laserTickMs,
+  droneWaveIntervalSeconds: GAME_CONFIG.hazards.droneWaveIntervalSeconds
 }
 
 export const tuning: TuningConfig = { ...defaultTuning }

@@ -1,27 +1,45 @@
-import { engine, Entity, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { EasingFunction, engine, Entity, Material, MeshRenderer, Transform, Tween } from '@dcl/sdk/ecs'
+import * as utils from '@dcl-sdk/utils'
 import { Color4, Vector3 } from '@dcl/sdk/math'
-import { TurretDefs, tuning } from '../config'
+import { GAME_CONFIG, TurretDefs } from '../config'
 import { networkSyncConfig } from '../networkConfig'
 import { audio } from '../audioManager'
 import { spawnBurst } from '../core/vfx'
+import {
+  activateTurretRuntime,
+  canTurretFire,
+  deactivateTurretRuntime,
+  markTurretFired,
+  setTurretFiringIntent,
+  TurretHeatConfig,
+  TurretRuntimeCore,
+  TurretState,
+  updateTurretRuntime
+} from '../gameplay/turretRuntime'
 import { playerSync } from '../systems/playerSync'
 import { ArenaRefs } from './orbitalArena'
 
-export interface TurretState {
+export interface TurretRuntimeState extends TurretRuntimeCore {
   def: typeof TurretDefs[number]
   entity: Entity
   bodyEntity: Entity
   statusEntity: Entity
-  heat: number
-  overheated: boolean
-  overheatUntil: number
+  recoilEntity: Entity
+  recoilHome: Vector3
+  recoilToken: number
   lastFiredAt: number
 }
 
 class TurretManager {
-  turrets: TurretState[] = []
+  turrets: TurretRuntimeState[] = []
   activeIndex = 0
   private visualSyncAt = 0
+  private readonly heatConfig: TurretHeatConfig = {
+    maxHeat: GAME_CONFIG.turret.maxHeat,
+    heatRatePerSecond: GAME_CONFIG.turret.heatRatePerSecond,
+    coolRatePerSecond: GAME_CONFIG.turret.coolRatePerSecond,
+    overheatSeconds: GAME_CONFIG.turret.overheatSeconds
+  }
 
   initFromArena(refs: ArenaRefs): void {
     this.turrets = refs.turrets.map((node, index) => {
@@ -31,18 +49,53 @@ class TurretManager {
         entity: node.root,
         bodyEntity: node.body,
         statusEntity: this.createStatusBeacon(def.position),
+        recoilEntity: node.recoilEntity,
+        recoilHome: node.recoilHome,
+        recoilToken: 0,
+        lastFiredAt: 0,
+        state: TurretState.INACTIVE,
         heat: 0,
         overheated: false,
         overheatUntil: 0,
-        lastFiredAt: 0
+        isActive: false,
+        isFiring: false,
+        cooldownRemaining: 0
       }
     })
     this.activeIndex = 0
     this.updateVisuals()
   }
 
-  get active(): TurretState {
+  get active(): TurretRuntimeState {
     return this.turrets[this.activeIndex]
+  }
+
+  activate(index: number): TurretRuntimeState | null {
+    const next = this.turrets[index]
+    if (!next) return null
+    const current = this.turrets[this.activeIndex]
+    if (current && current !== next) deactivateTurretRuntime(current)
+    this.activeIndex = index
+    activateTurretRuntime(next)
+    return next
+  }
+
+  setFiringIntent(index: number, firing: boolean): void {
+    const turret = this.turrets[index]
+    if (!turret) return
+    setTurretFiringIntent(turret, firing)
+  }
+
+  canFire(index: number): boolean {
+    const turret = this.turrets[index]
+    return !!turret && canTurretFire(turret)
+  }
+
+  markFired(index: number, cooldownSeconds: number): void {
+    const turret = this.turrets[index]
+    if (!turret) return
+    turret.lastFiredAt = Date.now()
+    markTurretFired(turret, cooldownSeconds)
   }
 
   getActiveHeatPercent(): number {
@@ -75,26 +128,47 @@ class TurretManager {
     return best
   }
 
+  triggerRecoil(index: number): void {
+    const t = this.turrets[index]
+    if (!t) return
+
+    t.recoilToken += 1
+    const token = t.recoilToken
+    const home = t.recoilHome
+    const kickback = Vector3.create(home.x, home.y, home.z - 0.06)
+
+    Tween.setMove(t.recoilEntity, home, kickback, 45, EasingFunction.EF_EASEOUTQUAD)
+    utils.timers.setTimeout(() => {
+      if (t.recoilToken !== token) return
+      Tween.setMove(t.recoilEntity, kickback, home, 170, EasingFunction.EF_EASEOUTBACK)
+    }, 55)
+  }
+
   reset(): void {
     for (const t of this.turrets) {
+      deactivateTurretRuntime(t)
+      t.state = TurretState.INACTIVE
       t.heat = 0
       t.overheated = false
       t.overheatUntil = 0
+      t.isFiring = false
+      t.cooldownRemaining = 0
       t.lastFiredAt = 0
+      t.recoilToken += 1
+      Transform.getMutable(t.recoilEntity).position = t.recoilHome
     }
+    this.activeIndex = 0
     playerSync.setLocalTurretState(-1, 0, false)
     this.updateVisuals()
   }
 
   update(dt: number): void {
     const now = Date.now()
-    for (const t of this.turrets) {
-      if (t.overheated && now >= t.overheatUntil) {
-        t.overheated = false
-        t.heat = 0
-        t.lastFiredAt = now
-      } else if (!t.overheated && now - t.lastFiredAt > 400) {
-        t.heat = Math.max(0, t.heat - tuning.turretCoolRatePerSec * dt)
+    for (const turret of this.turrets) {
+      const result = updateTurretRuntime(turret, dt, now, this.heatConfig)
+      if (result.overheatedNow) {
+        spawnBurst(turret.def.position, Color4.create(1, 0.5, 0.1, 1), 14, 1.2)
+        audio.playCue('overheat_alarm', turret.def.position)
       }
     }
 
@@ -105,23 +179,13 @@ class TurretManager {
     }
   }
 
-  addHeat(seconds: number): void {
-    const t = this.active
-    if (t.overheated) return
-    t.lastFiredAt = Date.now()
-    t.heat = Math.min(100, t.heat + tuning.turretHeatRatePerSec * seconds)
-    if (t.heat >= 100) {
-      t.overheated = true
-      t.overheatUntil = Date.now() + tuning.turretOverheatVentSeconds * 1000
-      spawnBurst(t.def.position, Color4.create(1, 0.5, 0.1, 1), 14, 1.2)
-      audio.playCue('overheat_alarm', t.def.position)
-    }
-    this.syncLocalState()
-  }
-
   private syncLocalState(): void {
     if (this.turrets.length === 0) return
     const active = this.active
+    if (!active.isActive) {
+      playerSync.setLocalTurretState(-1, active.heat, active.overheated)
+      return
+    }
     playerSync.setLocalTurretState(this.activeIndex, active.heat, active.overheated)
   }
 
@@ -149,7 +213,7 @@ class TurretManager {
       const turret = this.turrets[index]
       let heat = turret.heat
       let overheated = turret.overheated
-      let active = index === this.activeIndex
+      let active = turret.isActive
 
       for (const remote of remoteStates) {
         if (remote.activeTurretIndex !== index) continue

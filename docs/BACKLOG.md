@@ -35,7 +35,20 @@
 - [x] Round-state snapshot broadcast for late join/reconnect
 - [x] Network debug counters in HUD
 - [x] Generated 8-bit background battle loop with looped playback
+- [x] `bossAttackIntervalScale` applied to mortar, laser and drone intervals
+- [x] Mortar telegraph radius matches the 3 m damage radius
+- [x] Laser damage now checks both X and Z within configurable width/thickness
+- [x] Boss and shield sphere colliders removed; turret colliders use explicit box dimensions
+- [x] Removed ~11.6 MB of unused GLB models
+- [x] `.dclignore` excludes reference assets, raw models and unused textures
+- [x] Official SDK 7 `.claude` skills copied from `hydra_198x`
 
+- [x] Custom in-scene preloader using `images/scene-thumbnail.jpg`
+- [x] Rigged turret pipeline from `ref/white_mesh` via `rig_turret_emp.py`
+- [x] All eight relay slots use the same base/yaw/pitch turret rig
+- [x] Procedural turret recoil via SDK tween plus short emissive beam VFX
+- [x] Pure gameplay modules for boss HP, match lifecycle, and turret runtime
+- [x] Node unit tests and `npm test` script (`20/20` passing)
 ## In Progress
 - [ ] Two-client MessageBus playtest: switch/fire/hit/phase/hazard/late-join
 - [ ] Validate host migration and late-join under real network latency

@@ -1,20 +1,24 @@
 {
-  "name": "sphere-198x-turret-relay-raid",
-  "version": "0.1.0",
-  "description": "SPHERE-198X: TURRET RELAY RAID - GAME OVER 2026 Game Jam vertical slice",
-  "scripts": {
-    "start": "sdk-commands start",
-    "build": "sdk-commands build",
-    "build:ci": "sdk-commands build",
-    "deploy:world": "sdk-commands deploy --target-content https://worlds-content-server.decentraland.org",
-    "deploy": "sdk-commands deploy"
-  },
-  "devDependencies": {
-    "@dcl/js-runtime": "7.35.0",
-    "@dcl/sdk": "7.35.0"
-  },
-  "dependencies": {
-    "@dcl-sdk/utils": "^1.2.1"
-  },
-  "engines": { "node": ">=16.0.0", "npm": ">=6.0.0" }
+    "name":  "sphere-198x-turret-relay-raid",
+    "version":  "0.1.0",
+    "description":  "SPHERE-198X: TURRET RELAY RAID - GAME OVER 2026 Game Jam vertical slice",
+    "scripts":  {
+                    "start":  "sdk-commands start",
+                    "build":  "sdk-commands build",
+                    "build:ci":  "sdk-commands build",
+                    "deploy:world":  "sdk-commands deploy --target-content https://worlds-content-server.decentraland.org",
+                    "deploy":  "sdk-commands deploy",
+                    "test":  "node --test \"tests/unit/*.test.ts\""
+                },
+    "devDependencies":  {
+                            "@dcl/js-runtime":  "7.35.0",
+                            "@dcl/sdk":  "7.35.0"
+                        },
+    "dependencies":  {
+                         "@dcl-sdk/utils":  "^1.2.1"
+                     },
+    "engines":  {
+                    "node":  "\u003e=16.0.0",
+                    "npm":  "\u003e=6.0.0"
+                }
 }

@@ -58,6 +58,15 @@ npm run build
 - [x] Remote turret switch/fire, boss hit, phase change, hazard and audio events.
 - [x] Round-state sync snapshots and network debug counters in the HUD.
 - [x] Looping 8-bit battle music track.
+- [x] `bossAttackIntervalScale` now affects mortar, laser and drone attack intervals.
+- [x] Mortar telegraph and damage radii are aligned; laser damage checks both X and Z.
+- [x] Node colliders cleaned up and unused 11.6 MB model set removed from deployment input.
+
+- [x] Custom in-scene preloader using the reference preview image.
+- [x] Rigged turret pipeline from `ref/white_mesh` with base, yaw and pitch GLBs.
+- [x] All eight relay slots now use the same rigged turret model.
+- [x] Procedural recoil tween plus short emissive shot beam.
+- [x] Pure gameplay modules with Node unit tests (`npm test`).
 
 ## Backlog / Not implemented yet
 - [ ] Multiplayer playtest with 2 real clients + NPC bot.
@@ -91,14 +100,22 @@ src/
     networkBus.ts          MessageBus wrapper: seq, dedupe, throttling, stats
   state/
     session.ts             session phase, player HP, JIP scaling
+  gameplay/
+    bossHealth.ts          pure boss damage and defeat rules
+    matchLifecycle.ts      pure match transition guards
+    turretRuntime.ts       pure turret heat/state runtime
   ui/
     hud.tsx                HUD, boss/heat bars, debug panel, victory/defeat
+    preloader.tsx          startup preloader using the scene preview
 ```
 
 ## Blender asset pipeline
 ```bash
-# Boss sphere, shield arc and turret (uses assets/models/raw/*.glb)
+# Boss sphere, shield arc and legacy turret processing
 blender --background --python _process_assets.py
+
+# Rigged turret parts from ref/white_mesh
+blender --background --python rig_turret_emp.py
 
 # Orbital ring deck with tower, consoles and railings
 blender --background --python _build_ring_deck.py

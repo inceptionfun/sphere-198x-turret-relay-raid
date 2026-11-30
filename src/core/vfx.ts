@@ -50,6 +50,26 @@ function spawnSpark(position: Vector3, direction: Vector3, color: Color4, distan
   utils.timers.setTimeout(() => engine.removeEntity(entity), lifeMs)
 }
 
+export function spawnBeam(origin: Vector3, target: Vector3, color: Color4, durationMs = 90): Entity {
+  const distance = Math.max(0.01, Vector3.distance(origin, target))
+  const midpoint = Vector3.scale(Vector3.add(origin, target), 0.5)
+  const entity = engine.addEntity()
+  Transform.create(entity, {
+    position: midpoint,
+    scale: Vector3.create(0.075, 0.075, distance),
+    rotation: Quaternion.fromLookAt(origin, target)
+  })
+  MeshRenderer.setBox(entity)
+  Material.setPbrMaterial(entity, {
+    albedoColor: color,
+    emissiveColor: { r: color.r, g: color.g, b: color.b },
+    emissiveIntensity: 14,
+    metallic: 0,
+    roughness: 0.05
+  })
+  utils.timers.setTimeout(() => engine.removeEntity(entity), durationMs)
+  return entity
+}
 export function spawnProjectile(origin: Vector3, target: Vector3, color: Color4, durationMs = 220): Entity {
   const delta = Vector3.subtract(target, origin)
   const distance = Math.max(0.01, Vector3.distance(origin, target))

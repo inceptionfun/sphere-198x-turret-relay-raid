@@ -21,23 +21,18 @@ import {
 const MODEL_RING = 'assets/models/orbital_ring_deck.glb'
 const MODEL_BOSS = 'assets/models/boss_sphere_core.glb'
 const MODEL_SHIELD = 'assets/models/boss_shield_arc.glb'
-// Eight normalized Blender-processed turret variants, one per relay slot.
-const TURRET_MODELS = [
-  'assets/models/turret_01.glb',
-  'assets/models/turret_02.glb',
-  'assets/models/turret_03.glb',
-  'assets/models/turret_04.glb',
-  'assets/models/turret_05.glb',
-  'assets/models/turret_06.glb',
-  'assets/models/turret_07.glb',
-  'assets/models/turret_08.glb'
-]
-
+const MODEL_TURRET_BASE = 'assets/models/turret_emp_base.glb'
+const MODEL_TURRET_YAW = 'assets/models/turret_emp_yaw.glb'
+const MODEL_TURRET_PITCH = 'assets/models/turret_emp_pitch.glb'
+const TURRET_YAW_PIVOT_Y = 0.504
+const TURRET_PITCH_LOCAL_Y = 0.612
 export interface TurretNode {
   index: number
   type: TurretKind
   root: Entity
   body: Entity
+  recoilEntity: Entity
+  recoilHome: Vector3
   basePos: Vector3
 }
 
@@ -49,6 +44,16 @@ export interface ArenaRefs {
 
 function turretYaw(position: Vector3): number {
   return (Math.atan2(BOSS_POSITION.x - position.x, BOSS_POSITION.z - position.z) * 180) / Math.PI
+}
+
+function addTurretCollider(root: Entity): void {
+  const collider = engine.addEntity()
+  Transform.create(collider, {
+    parent: root,
+    position: Vector3.create(0, 0.73, 0),
+    scale: Vector3.create(1.18, 1.46, 1.29)
+  })
+  MeshCollider.setBox(collider, ColliderLayer.CL_PHYSICS)
 }
 
 export function buildOrbitalArena(): ArenaRefs {
@@ -131,16 +136,6 @@ export function buildOrbitalArena(): ArenaRefs {
   const bossVisual = engine.addEntity()
   Transform.create(bossVisual, { parent: bossRoot })
   GltfContainer.create(bossVisual, { src: MODEL_BOSS })
-  MeshCollider.setSphere(bossVisual)
-
-  // Explicit physical collider for player-boss contact damage.
-  const bossCollider = engine.addEntity()
-  Transform.create(bossCollider, {
-    parent: bossRoot,
-    position: Vector3.Zero(),
-    scale: Vector3.create(BOSS_RADIUS * RADIAL_SCALE, BOSS_RADIUS * RADIAL_SCALE, BOSS_RADIUS * RADIAL_SCALE)
-  })
-  MeshCollider.setSphere(bossCollider, ColliderLayer.CL_PHYSICS)
 
   // 3. Rotating energy shield GLB, pivot at boss centre. The GLB cap is centred on its own origin.
   const shieldPivot = engine.addEntity()
@@ -149,7 +144,6 @@ export function buildOrbitalArena(): ArenaRefs {
   const shieldArc = engine.addEntity()
   Transform.create(shieldArc, { parent: shieldPivot, position: Vector3.Zero() })
   GltfContainer.create(shieldArc, { src: MODEL_SHIELD })
-  MeshCollider.setSphere(shieldArc)
 
   // 4. Eight colour-coded turrets. Positions/yaw come from config; each turret GLB has ground pivot at (0,0,0).
   const turrets: TurretNode[] = []
@@ -164,12 +158,35 @@ export function buildOrbitalArena(): ArenaRefs {
       rotation: Quaternion.fromEulerDegrees(0, yawDeg, 0)
     })
 
-    const body = engine.addEntity()
-    Transform.create(body, { parent: root })
-    GltfContainer.create(body, { src: TURRET_MODELS[i % TURRET_MODELS.length] })
-    MeshCollider.setBox(body)
+    // Every relay slot uses the same rigged turret, split into pivot-correct
+    // GLBs so the pitch node can recoil independently from the base and yaw.
+    const base = engine.addEntity()
+    Transform.create(base, { parent: root })
+    GltfContainer.create(base, { src: MODEL_TURRET_BASE })
+    addTurretCollider(root)
 
-    turrets.push({ index: i, type: def.kind, root, body, basePos: def.position })
+    const yaw = engine.addEntity()
+    Transform.create(yaw, {
+      parent: base,
+      position: Vector3.create(0, TURRET_YAW_PIVOT_Y, 0)
+    })
+    GltfContainer.create(yaw, { src: MODEL_TURRET_YAW })
+
+    const pitch = engine.addEntity()
+    Transform.create(pitch, {
+      parent: yaw,
+      position: Vector3.create(0, TURRET_PITCH_LOCAL_Y, 0)
+    })
+    GltfContainer.create(pitch, { src: MODEL_TURRET_PITCH })
+    turrets.push({
+      index: i,
+      type: def.kind,
+      root,
+      body: base,
+      recoilEntity: pitch,
+      recoilHome: Vector3.create(0, TURRET_PITCH_LOCAL_Y, 0),
+      basePos: def.position
+    })
   }
 
   // 5. Spectral Limbo balcony (gameplay penalty platform)

@@ -6,6 +6,7 @@ import { networkSyncConfig } from '../networkConfig'
 import { audio } from '../audioManager'
 import { events, NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
+import { applyBossDamage } from '../gameplay/bossHealth'
 import { limbo } from '../systems/limbo'
 import { playerSync } from '../systems/playerSync'
 import { session } from '../state/session'
@@ -197,11 +198,13 @@ class BossSphere {
     const currentHp = this.hp
     if (currentHp <= 0 || !this.stateEntity || this.deathState !== 'alive') return
     const finalDamage = this.coreExposed ? damage * 1.5 : damage
+    const result = applyBossDamage(currentHp, finalDamage)
     const state = BossState.getMutable(this.stateEntity)
-    state.hp = Math.max(0, currentHp - finalDamage)
+    state.hp = result.hp
     events.bossHit.emit({ damage: finalDamage, hp: state.hp, maxHp: state.maxHp, phase: this.phase })
-    if (state.hp <= 0) {
+    if (result.defeatedNow && this.deathState === 'alive') {
       this.deathState = 'complete'
+      events.bossHealthDepleted.emit({})
     }
   }
 

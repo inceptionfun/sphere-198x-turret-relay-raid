@@ -1,6 +1,6 @@
 import { engine, PlayerIdentityData } from '@dcl/sdk/ecs'
 import { getPlayer, onEnterScene, onLeaveScene } from '@dcl/sdk/players'
-import { defaultTuning, getDamageScale } from '../config'
+import { defaultTuning, GAME_CONFIG, getDamageScale } from '../config'
 
 export type GamePhase = 'idle' | 'running' | 'victory' | 'defeat'
 
@@ -9,13 +9,14 @@ class SessionManager {
   timeLeftSeconds: number = defaultTuning.sessionDurationSeconds
   sessionStartedAt: number = 0
   localPlayerId: string = 'local'
-  localPlayerHealth: number = 100
-  localPlayerMaxHealth: number = 100
+  localPlayerHealth: number = GAME_CONFIG.player.maxHealth
+  localPlayerMaxHealth: number = GAME_CONFIG.player.maxHealth
   localPlayerDown: boolean = false
   localPlayerLimboUntil: number = 0
   lastPlayerDamageAt: number = 0
   hudWarning: string = ''
   warningUntil: number = 0
+  matchGeneration: number = 0
 
   private _players = new Set<string>()
   private _limboPlayers = new Set<string>()
@@ -77,6 +78,10 @@ class SessionManager {
     else this._limboPlayers.delete(userId)
   }
 
+  advanceMatchGeneration(): number {
+    this.matchGeneration += 1
+    return this.matchGeneration
+  }
   setWarning(text: string, durationSeconds: number): void {
     this.hudWarning = text
     this.warningUntil = Date.now() + durationSeconds * 1000

@@ -7,11 +7,11 @@ import {
   Transform
 } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
-import { SceneLayout, tuning, TurretKind } from '../config'
+import { getTurretCooldownSeconds, getTurretDamage, SceneLayout } from '../config'
 import { audio } from '../audioManager'
 import { NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
-import { spawnBurst, spawnProjectile } from '../core/vfx'
+import { spawnBeam, spawnProjectile } from '../core/vfx'
 import { coopBossBalancer } from '../coopBossBalancer'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
@@ -38,7 +38,6 @@ function weaponColor(kind: string): Color4 {
 
 class TurretSystem {
   private nextInteractAt = 0
-  private nextFireAt = 0
   private pointerBound = false
   private networkBound = false
 
@@ -66,12 +65,15 @@ class TurretSystem {
 
     networkBus.on(NetworkEvent.TURRET_SWITCH, (event) => {
       const origin = Vector3.create(event.x, event.y, event.z)
-      spawnBurst(origin, weaponColor(event.weaponType), 8, 0.8)
+      spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), SceneLayout.bossPosition, weaponColor(event.weaponType), 90)
     })
 
     networkBus.on(NetworkEvent.TURRET_FIRE, (event) => {
       const origin = Vector3.create(event.x, event.y, event.z)
       spawnProjectile(origin, SceneLayout.bossPosition, weaponColor(event.weaponType), 220)
+      spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), SceneLayout.bossPosition, weaponColor(event.weaponType), 90)
+      const index = turretManager.turrets.findIndex((t) => t.def.id === event.turretId)
+      if (index >= 0) turretManager.triggerRecoil(index)
       audio.play('turret_fire', { position: origin, volume: 1, cooldown: 0.06 })
     })
 
@@ -79,19 +81,22 @@ class TurretSystem {
       const position = Vector3.create(event.x, event.y, event.z)
       if (event.target === 'shield') {
         const cue = event.weaponType === 'emp' ? 'shield_break' : 'shield_hit'
-        spawnBurst(position, Color4.create(0.1, 0.85, 1, 1), 12, 1.0)
+        spawnProjectile(position, position, Color4.create(0.1, 0.85, 1, 1), 60)
         audio.play(cue, { position, volume: 1, cooldown: 0.08 })
       } else {
-        spawnBurst(position, Color4.create(1, 0.45, 0.05, 1), 10, 1.0)
+        spawnProjectile(position, position, Color4.create(1, 0.45, 0.05, 1), 60)
         audio.play('hull_hit', { position, volume: 1, cooldown: 0.08 })
       }
     })
   }
 
   activateTurret(index: number): void {
+    if (session.phase !== 'running') return
     if (index < 0 || index >= turretManager.turrets.length) return
-    turretManager.activeIndex = index
-    const turret = turretManager.active
+
+    const turret = turretManager.activate(index)
+    if (!turret) return
+
     playerSync.setLocalTurretState(index, turret.heat, turret.overheated)
     networkBus.emit(NetworkEvent.TURRET_SWITCH, {
       turretId: turret.def.id,
@@ -101,14 +106,20 @@ class TurretSystem {
       z: turret.def.position.z
     })
 
-    const cooldown = this.cooldownFor(turret.def.kind)
-    this.nextFireAt = Date.now() + cooldown * 1000
     this.nextInteractAt = Date.now() + 300
-    this.fireActiveTurret()
+    this.tryFire()
+  }
+
+  reset(): void {
+    this.nextInteractAt = 0
+    turretManager.setFiringIntent(turretManager.activeIndex, false)
   }
 
   update(dt: number): void {
-    if (session.phase !== 'running') return
+    if (session.phase !== 'running') {
+      turretManager.setFiringIntent(turretManager.activeIndex, false)
+      return
+    }
 
     this.handleInteraction()
     this.handleFiring()
@@ -129,30 +140,40 @@ class TurretSystem {
   }
 
   private handleFiring(): void {
-    const now = Date.now()
+    const index = turretManager.activeIndex
     const turret = turretManager.active
-    if (turret.overheated || now < this.nextFireAt) return
+    if (!turret) return
 
     const player = Transform.get(engine.PlayerEntity)
-    if (Vector3.distanceSquared(player.position, turret.def.position) > 16) return
+    const inRange = Vector3.distanceSquared(player.position, turret.def.position) <= 16
+    turretManager.setFiringIntent(index, inRange)
+    if (!inRange || !turretManager.canFire(index)) return
 
-    const cooldown = this.cooldownFor(turret.def.kind)
-    this.nextFireAt = now + cooldown * 1000
-    turretManager.addHeat(cooldown)
-    this.fireActiveTurret()
+    this.tryFire()
   }
 
-  private cooldownFor(kind: TurretKind): number {
-    return kind === 'kinetic' ? 0.18 : kind === 'railgun' ? 2.0 : 0.55
+  private tryFire(): void {
+    const index = turretManager.activeIndex
+    const turret = turretManager.active
+    if (!turret || !turretManager.canFire(index)) return
+
+    const player = Transform.getOrNull(engine.PlayerEntity)
+    if (!player) return
+    if (Vector3.distanceSquared(player.position, turret.def.position) > 16) return
+
+    turretManager.markFired(index, getTurretCooldownSeconds(turret.def.kind))
+    this.fireActiveTurret()
   }
 
   private fireActiveTurret(): void {
     const turret = turretManager.active
-    if (turret.overheated) return
+    if (!turret) return
 
     const origin = turret.def.position
     const target = SceneLayout.bossPosition
     spawnProjectile(origin, target, Color4.fromHexString(turret.def.color), 220)
+    spawnBeam(Vector3.create(origin.x, origin.y + 1.5, origin.z), target, Color4.fromHexString(turret.def.color), 90)
+    turretManager.triggerRecoil(turretManager.activeIndex)
     audio.playCue('turret_fire', origin)
     networkBus.emit(NetworkEvent.TURRET_FIRE, {
       turretId: turret.def.id,
@@ -200,23 +221,7 @@ class TurretSystem {
       return
     }
 
-    let damage = 0
-    switch (turret.def.kind) {
-      case 'plasma':
-        damage = 90
-        break
-      case 'kinetic':
-        damage = 32
-        break
-      case 'railgun':
-        damage = 120 * tuning.railCritMultiplier
-        break
-      default:
-        damage = 45
-        break
-    }
-
-    damage *= coopBossBalancer.getDamageMultiplier()
+    const damage = getTurretDamage(turret.def.kind) * coopBossBalancer.getDamageMultiplier()
     networkBus.emit(NetworkEvent.BOSS_HIT, {
       target: 'hull',
       amount: damage,

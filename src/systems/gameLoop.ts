@@ -8,9 +8,11 @@ import { audio } from '../audioManager'
 import { coopBossBalancer } from '../coopBossBalancer'
 import { events, NetworkEvent } from '../core/events'
 import { networkBus } from '../core/networkBus'
+import { canEndMatch } from '../gameplay/matchLifecycle'
 import { spawnCascadeExplosions, spawnFireworks } from '../core/vfx'
 import { bossSphere } from '../entities/bossSphere'
 import { turretManager } from '../entities/turret'
+import { turretSystem } from './turretSystem'
 import { bossAI } from './bossAI'
 import { combatAuthority } from './combatAuthority'
 import { droneSystem } from './droneSystem'
@@ -60,6 +62,7 @@ class GameLoop {
   private lastMatchId = 0
   private hasInitializedMatch = false
   private publishEligibleAt = 0
+  private networkBound = false
 
   start(): void {
     if (this.started) return
@@ -78,6 +81,12 @@ class GameLoop {
   }
 
   bindNetworkEvents(): void {
+    if (this.networkBound) return
+    this.networkBound = true
+
+    events.bossHealthDepleted.on(() => {
+      if (session.phase === 'running') this.end('victory')
+    })
     networkBus.on(NetworkEvent.AUDIO_SFX, (event) => {
       if (session.isHost) return
       const position = event.x !== undefined && event.y !== undefined && event.z !== undefined
@@ -102,9 +111,6 @@ class GameLoop {
       this.end('defeat')
       return
     }
-    if (bossSphere.hp <= 0 && bossSphere.isDeathSequenceComplete()) {
-      this.end('victory')
-    }
   }
 
   restart(): void {
@@ -113,6 +119,7 @@ class GameLoop {
       return
     }
 
+    session.advanceMatchGeneration()
     this.resetMatchLocal()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
@@ -121,6 +128,7 @@ class GameLoop {
   }
 
   private begin(): void {
+    session.advanceMatchGeneration()
     session.phase = 'running'
     session.sessionStartedAt = Date.now()
     session.timeLeftSeconds = tuning.sessionDurationSeconds
@@ -157,6 +165,7 @@ class GameLoop {
       if (state.matchId !== this.lastMatchId) {
         // Another client started a new match while we were connected.
         this.lastMatchId = state.matchId
+        session.advanceMatchGeneration()
         this.resetMatchLocal()
         session.sessionStartedAt = state.sessionStartedAt
         session.phase = incomingPhase
@@ -191,6 +200,7 @@ class GameLoop {
     combatAuthority.resetForMatch()
     bossSphere.reset()
     turretManager.reset()
+    turretSystem.reset()
     bossAI.reset()
     droneSystem.reset()
     npcBotSystem.reset()
@@ -212,8 +222,9 @@ class GameLoop {
   }
 
   private end(result: 'victory' | 'defeat'): void {
-    if (session.phase !== 'running') return
+    if (!canEndMatch(session.phase)) return
     session.phase = result
+    bossAI.cancelPendingAttacks()
     const bossPosition = bossSphere.getExplosionPosition()
 
     if (result === 'victory') {
