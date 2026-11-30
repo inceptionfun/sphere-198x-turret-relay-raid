@@ -96,6 +96,9 @@
 - [x] Official SDK 7 `.claude` skills copied from `hydra_198x`
 - [x] Final co-op formulas and backlog documented in `README.md`
 - [x] Two-client playtest checklist in `docs/PLAYTEST.md`
+- [x] README Play MVP jump link added for `elonmuskito713.dcl.eth`
+- [x] Scene thumbnail refreshed for Creator Hub / nav map
+- [x] Local backlog synchronized with turret aim, Limbo cage, realistic audio and +30% lighting changes
 
 ### Turret rig, aim and collisions
 - [x] All eight relay turrets use the shared base/yaw/pitch rig
@@ -106,6 +109,7 @@
 - [x] Looping 8-bit battle track starts with the running match, loops globally, and stops on victory/defeat
 
 ## In Progress
+- [ ] Commit and push the latest README/thumbnail/backlog sync
 - [ ] Manual Explorer test of turret activation, heat, overheat and restart
 - [ ] Two-client MessageBus playtest: switch/fire/hit/phase/hazard/late-join
 - [ ] Validate host migration and late-join under real network latency
@@ -131,8 +135,8 @@
 ## Next  P2 release
 - [ ] Full server-side run validation / anti-cheat backend
 - [ ] Replace localhost telemetry ingest with a public HTTPS endpoint
-- [ ] Final audio/VFX mix and mobile performance pass
-- [ ] Deploy to World / Genesis City
+- [ ] Mobile performance pass
+- [x] Deploy to World `elonmuskito713.dcl.eth`
 - [ ] Add Explorer regression results to `docs/PLAYTEST.md`
 
 ## Known Limitations
